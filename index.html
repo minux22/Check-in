@@ -113,6 +113,7 @@
   .dlg textarea{width:100%;height:160px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
   .dlg .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .dlg .row2>*{flex:1 1 calc(50% - 4px);text-align:center}
+  .dlg .row2>.full{flex-basis:100%}
   .dlg code{background:#f0f2f6;padding:1px 5px;border-radius:4px;font-size:12.5px}
   .menu{display:flex;flex-direction:column}
   .msec{font-size:12.5px;font-weight:700;color:var(--sub);margin:14px 4px 6px}
@@ -189,12 +190,11 @@
     <div class="menu">
       <div class="msec">1. 명단 입력</div>
       <div class="mgroup">
-        <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>텍스트 등록</b><small>성함·직함·연락처·인적사항 — 엑셀·CSV·명단 파일</small></span></button>
-        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>사진 파일 이름을 성함으로 저장해 여러 장 선택</small></span></button>
+        <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>엑셀 · CSV · JSON</small></span></button>
+        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>홍길동.jpg, 성춘향.png 등 파일 이름을 성함으로 저장해서 등록</small></span></button>
       </div>
-      <button class="mlink" id="btnData">엑셀·한글 표를 복사해 붙여넣기</button>
 
-      <div class="msec">2. 함께 쓰기 (실시간 공유)</div>
+      <div class="msec">2. 실시간 공유</div>
       <div class="mgroup">
         <button id="btnConn"><span class="mi">①</span><span class="mt"><b>데이터 저장소 연결</b><small id="connSub">연결 안 됨</small></span></button>
         <button id="btnShare"><span class="mi">②</span><span class="mt"><b id="shareLabel">공유 링크 만들기</b><small id="shareSub">명단을 올리고 담당자에게 보낼 링크 생성</small></span></button>
@@ -202,7 +202,6 @@
 
       <div class="msec">3. 데이터 관리</div>
       <div class="mgroup">
-        <button id="btnCopy"><span class="mi">📤</span><span class="mt"><b>결과 복사</b><small>엑셀·한글 표에 붙여넣기용</small></span></button>
         <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>데이터 초기화</b><small>명단은 두고 참석 체크·비고만 지움</small></span></button>
         <button id="btnEnd" class="danger" hidden><span class="mi">⏹</span><span class="mt"><b>회의 종료</b><small>저장소에서 이 회의의 명단·기록 삭제</small></span></button>
       </div>
@@ -215,16 +214,16 @@
 <!-- data modal -->
 <div class="modal" id="mData">
   <div class="dlg">
-    <h2>참석자 데이터 입력</h2>
-    <p>엑셀·한글 표에서 범위를 복사해 그대로 붙여넣거나, 엑셀/CSV 파일을 불러오세요. 첫 줄에 <code>성함</code> <code>직함</code> <code>연락처</code> <code>인적사항</code> 같은 제목이 있으면 열을 자동으로 맞춥니다. 제목이 없으면 <b>성함 → 직함 → 연락처 → 인적사항</b> 순서로 읽습니다.</p>
+    <h2>성함·직함·연락처·인적사항 입력</h2>
+    <p>엑셀·한글 표를 복사해 그대로 붙여넣거나, 아래 <b>파일로 넣기</b>를 누르세요. 첫 줄에 <code>성함</code> <code>직함</code> <code>연락처</code> <code>인적사항</code> 같은 제목이 있으면 열을 자동으로 맞춥니다. 제목이 없으면 <b>성함 → 직함 → 연락처 → 인적사항</b> 순서로 읽습니다.</p>
     <textarea id="pasteBox" placeholder="성함	직함	연락처	인적사항&#10;홍길동	정책기획과장	010-1234-5678	청주시 기획행정실&#10;김영희	위원	010-2222-3333	충북대 행정학과 교수"></textarea>
     <div class="hint">인식하는 제목: 성함/성명/이름 · 직함/직위/직책 · 연락처/전화/휴대폰 · 인적사항/소속/기관 · 비고</div>
     <div class="row2">
-      <label class="btn" for="fileData">엑셀·CSV 파일 불러오기</label>
-      <input type="file" id="fileData" accept=".xlsx,.xls,.csv,.txt">
-      <button id="btnCancel">닫기</button>
+      <label class="btn full" for="fileData">📂 파일로 넣기 (엑셀·CSV·JSON)</label>
+      <input type="file" id="fileData">
       <button id="btnAppend">기존 명단에 추가</button>
       <button class="primary" id="btnReplace">새 명단으로 적용</button>
+      <button class="full" id="btnCancel">닫기</button>
     </div>
   </div>
 </div>
@@ -342,7 +341,7 @@
   }
 
   // ---------- render ----------
-  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br><button class="primary bigopen" data-open="1">📄 명단 등록하기</button><br><small>엑셀·CSV 또는 명단 파일(.json)을 고르세요</small>';
+  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br><button class="primary bigopen" data-open="1">📄 명단 등록하기</button><br><small>표를 붙여넣거나 엑셀·CSV·JSON 파일로 넣을 수 있어요</small>';
   function render(){
     if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
     const tb = $('tbody');
@@ -467,6 +466,7 @@
   let pendingRows = null;
   $('fileData').addEventListener('change', async e=>{
     const f = e.target.files[0]; if(!f) return;
+    if(/\.json$/i.test(f.name) || f.type==='application/json'){ e.target.value=''; $('mData').classList.remove('open'); openRosterFile(f); return; }
     try{
       if(/\.(xlsx|xls)$/i.test(f.name)){
         if(typeof XLSX==='undefined'){ toast('엑셀 읽기 모듈을 불러오지 못했어요. 복사-붙여넣기를 이용하세요'); return; }
@@ -517,8 +517,8 @@
   const pickRoster = ()=>{ $('fileRoster').value=''; $('fileRoster').click(); };
   $('fileRoster').addEventListener('change', e=>openRosterFile(e.target.files[0]));
   $('btnOpen').addEventListener('click',()=>$('mMenu').classList.remove('open'),true);
-  $('btnOpen').onclick = pickRoster;
-  $('empty').addEventListener('click', e=>{ if(e.target.closest('[data-open]')) pickRoster(); });
+  $('btnOpen').onclick = ()=>$('mData').classList.add('open');
+  $('empty').addEventListener('click', e=>{ if(e.target.closest('[data-open]')) $('mData').classList.add('open'); });
   // PC: 파일을 화면에 끌어다 놓아도 열림
   addEventListener('dragover', e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')){ e.preventDefault(); document.body.classList.add('drag'); } });
   addEventListener('dragleave', e=>{ if(!e.relatedTarget) document.body.classList.remove('drag'); });
@@ -535,10 +535,9 @@
   const closeMenu=()=>$('mMenu').classList.remove('open');
   $('btnMenu').onclick=()=>$('mMenu').classList.add('open');
   $('btnMenuClose').onclick=closeMenu;
-  ['btnData','btnPhotos','btnCopy','btnReset'].forEach(id=>$(id).addEventListener('click',closeMenu,true));
+  ['btnPhotos','btnReset'].forEach(id=>$(id).addEventListener('click',closeMenu,true));
   document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m && m.id!=='mConfirm') m.classList.remove('open'); }));
-  $('btnData').onclick=()=>$('mData').classList.add('open');
-  $('btnCancel').onclick=()=>$('mData').classList.remove('open');
+    $('btnCancel').onclick=()=>$('mData').classList.remove('open');
   $('btnReplace').onclick=async()=>{
     if(state.people.length && !(await confirmBox('새 명단으로 바꾸기','현재 명단과 참석 체크·메모가 모두 새 데이터로 바뀝니다. 계속할까요?'))) return;
     applyData(true);
@@ -590,12 +589,6 @@
     if(!(await confirmBox('데이터 초기화','명단은 유지하고, 데이터를 초기화 합니다.'))) return;
     const u={}; state.people.forEach(p=>{p.attended=false;p.time=null;p.memo=''; u['people/'+p.id+'/attended']=false; u['people/'+p.id+'/time']=null; u['people/'+p.id+'/memo']='';}); push(u);
     save(); render(); toast('초기화했어요');
-  };
-  $('btnCopy').onclick=async()=>{
-    const lines=[['연번','성함','직함','연락처','인적사항','참석','도착시각','비고'].join('\t')];
-    state.people.forEach((p,i)=>lines.push([i+1,p.name,p.title,p.phone,p.info,p.attended?'오심':(p.memo&&p.memo.trim()?'안 오심(연락)':'안 오심'),p.attended&&p.time?hhmm(p.time):'',(p.memo||'').replace(/\s+/g,' ')].join('\t')));
-    try{ await navigator.clipboard.writeText(lines.join('\n')); toast('복사했어요 — 엑셀·한글 표에 붙여넣으세요'); }
-    catch(e){ $('pasteBox').value=lines.join('\n'); $('mData').classList.add('open'); toast('자동 복사가 막혀 있어요. 상자 안 내용을 직접 복사하세요'); }
   };
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 
@@ -662,7 +655,7 @@
   };
 
   if(ROOM){
-    $('shareLabel').textContent='공유 링크 보기'; $('shareSub').textContent='지금 공유 중인 회의 링크 다시 보내기';
+    $('shareLabel').textContent='공유 링크'; $('shareSub').textContent='지금 공유 중인 회의 링크 다시 보내기';
     $('btnEnd').hidden=false;
     const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
     if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
