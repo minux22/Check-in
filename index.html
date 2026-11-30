@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Check-in — 회의 참석자 현장 체크 웹앱
+  Check-in — 행사 참석자 현장 체크 웹앱
   Copyright (C) 2026 minux22
   This program is free software: you can redistribute it and/or modify it under the terms of the
   GNU General Public License as published by the Free Software Foundation, either version 3 of the
@@ -159,6 +159,25 @@
   .modal.center .dlg p{font-size:14.5px;color:var(--ink);white-space:pre;overflow:hidden;line-height:1.65}
   .modal.center .row2{margin-top:12px}
 
+  /* 첫 화면: 참여·등록, 최근 행사 */
+  .joinbig{min-height:48px;padding:0 24px;border-radius:999px;border:1px solid var(--amber);background:var(--amber);color:var(--on-amber);font-size:15.5px;font-weight:800;box-shadow:0 4px 12px rgba(185,120,28,.18);margin-top:16px}
+  .regbtn{min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font-size:14.5px;font-weight:700;margin-top:10px}
+  .empty .hint2{display:block;margin-top:6px;font-size:11.5px}
+  .recent{margin:12px 0 0;padding:12px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .recent .lbl{display:block;margin:0 2px 8px;color:#8a6239}
+  .rc{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 6px;padding:10px 6px 10px 12px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
+  .rc+.rc{margin-top:6px}
+  .rc .rt{min-width:0}
+  .rc .rt b{display:block;font-size:14px;font-weight:800;line-height:1.35;word-break:keep-all}
+  .rc .rt small{display:block;font-size:11.5px;color:var(--sub);margin-top:1px}
+  .rc .rt small i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9c0b3;margin-right:5px;vertical-align:1px}
+  .rc .rt small i.on{background:var(--mint);box-shadow:0 0 0 2px var(--mint-soft)}
+  .rc .go{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--amber);background:var(--amber);color:var(--on-amber);font-size:13px;font-weight:800}
+  .rc .x{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:#ab9f90;font-size:15px;padding:0;--glow:rgba(181,169,150,.75)}
+  .jin{width:100%;margin-top:10px;height:46px;border-radius:14px;border:1.5px dashed #cfc5b6;background:var(--panel-2);padding:0 12px;font-size:16px;color:var(--ink)}
+  .jin:focus{outline:none;border-style:solid;border-color:var(--mint)}
+  .modal.center .row2.one>*{flex:1 1 0}
+
   /* 메뉴 */
   .menu{display:flex;flex-direction:column}
   .msec{font-size:11.5px;font-weight:800;color:var(--mint-tx);letter-spacing:.04em;margin:16px 6px 7px}
@@ -241,7 +260,7 @@
   <div class="live" id="live" hidden></div>
   <div class="top">
     <img class="appicon" src="icon.svg" alt="" aria-hidden="true">
-    <input id="meetingTitle" value="Check-in" placeholder="Check-in" aria-label="회의명">
+    <input id="meetingTitle" value="Check-in" placeholder="Check-in" aria-label="행사명">
     <label class="sbox"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="search" type="search" aria-label="이름·직함 검색"></label>
     <button class="iconbtn" id="btnMenu" aria-label="설정"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.33 4.32c.43-1.76 2.93-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 0 0 1.06 2.57c1.76.43 1.76 2.93 0 3.35a1.72 1.72 0 0 0-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.06c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.06-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.06z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
@@ -264,6 +283,7 @@
   <ul class="legend"><li>대상자 참석 시 왼쪽 체크박스 클릭</li><li class="m">대상자 연락 시 오른쪽 비고란에 기재</li></ul>
   <div class="list" id="tbody"></div>
   <div class="empty" id="empty"></div>
+  <div class="recent" id="recent" hidden><span class="lbl">최근 행사</span><div id="recentList"></div></div>
 </main>
 
 <!-- menu sheet -->
@@ -280,6 +300,7 @@
       <div class="mgroup g2">
         <button id="btnConn"><span class="mi">1</span><span class="mt inl"><b>데이터 저장소 연결</b><small id="connSub">연결 안 됨</small></span></button>
         <button id="btnShare"><span class="mi">2</span><span class="mt"><b id="shareLabel">공유 링크 만들기</b></span></button>
+        <button id="btnJoin"><span class="mi">3</span><span class="mt"><b>공유 링크로 참여하기</b></span></button>
       </div>
 
       <div class="msec">3. 데이터 관리</div>
@@ -344,6 +365,18 @@
       <button id="connSend">다른 기기로 보내기</button>
       <button id="connOff" class="dangerbtn">연결 해제</button>
       <button id="connClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal center" id="mJoin">
+  <div class="dlg">
+    <h2>공유 링크로 참여하기</h2>
+    <p id="joinMsg">받은 공유 링크를 붙여넣으세요</p>
+    <input class="jin" id="joinBox" type="url" inputmode="url" autocomplete="off" placeholder="https://minux22.github.io/Check-in/#r=…">
+    <div class="row2 one">
+      <button class="primary" id="joinGo">참여하기</button>
+      <button class="ghost" id="joinClose">닫기</button>
     </div>
   </div>
 </div>
@@ -444,7 +477,7 @@
   }
 
   // ---------- render ----------
-  const EMPTY_MSG = '<img class="eic" src="icon.svg" alt=""><strong>아직 참석자 명단이 없습니다</strong><button class="bigopen" data-open="1">명단 등록하기</button><br><small>텍스트·엑셀·CSV·JSON</small>';
+  const EMPTY_MSG = '<img class="eic" src="icon.svg" alt=""><strong>아직 참석자 명단이 없습니다</strong><button class="joinbig" data-join="1">공유 링크로 참여하기</button><br><button class="regbtn" data-open="1">명단 등록하기</button><small class="hint2">텍스트·엑셀·CSV·JSON</small>';
   function render(){
     if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
     const tb = $('tbody');
@@ -473,6 +506,7 @@
     }).join('');
     const e = $('empty');
     if(!state.people.length){ e.style.display='block'; e.innerHTML=EMPTY_MSG; }
+    if(typeof showRecent==='function') showRecent();
     else if(!rows.length){ e.style.display='block'; e.innerHTML='조건에 맞는 참석자가 없습니다.'; }
     else e.style.display='none';
     stats();
@@ -623,7 +657,7 @@
   $('fileRoster').addEventListener('change', e=>openRosterFile(e.target.files[0]));
   $('btnOpen').addEventListener('click',()=>$('mMenu').classList.remove('open'),true);
   $('btnOpen').onclick = ()=>$('mData').classList.add('open');
-  $('empty').addEventListener('click', e=>{ if(e.target.closest('[data-open]')) $('mData').classList.add('open'); });
+  $('empty').addEventListener('click', e=>{ if(e.target.closest('[data-open]')) $('mData').classList.add('open'); if(e.target.closest('[data-join]')) openJoin(); });
   // PC: 파일을 화면에 끌어다 놓아도 열림
   addEventListener('dragover', e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')){ e.preventDefault(); document.body.classList.add('drag'); } });
   addEventListener('dragleave', e=>{ if(!e.relatedTarget) document.body.classList.remove('drag'); });
@@ -742,6 +776,68 @@
   };
   if(sessionStorage.getItem('checkin-setupDone')){ sessionStorage.removeItem('checkin-setupDone'); setTimeout(()=>toast(myCfg?'저장소가 연결되었어요':'저장소 연결에 실패했어요'),300); }
 
+  // ---------- 공유 링크로 참여 ----------
+  function parseJoin(txt){
+    txt=String(txt||'').trim(); if(!txt) return null;
+    const h = txt.includes('#') ? txt.slice(txt.indexOf('#')+1) : txt;
+    if(/^[a-z0-9]{20,}$/.test(h)) return myCfg ? 'r='+h+'&db='+myCfg.databaseURL.replace(/^https:\/\//,'')+'&k='+encodeURIComponent(myCfg.apiKey) : null;
+    const q=new URLSearchParams(h), r=q.get('r'), d=q.get('db'), k=q.get('k');
+    return (r && /^[a-z0-9]{20,}$/.test(r) && d && DB_HOST.test(d) && k) ? 'r='+r+'&db='+d+'&k='+encodeURIComponent(k) : null;
+  }
+  async function openJoin(){
+    $('joinBox').value=''; $('joinMsg').textContent='받은 공유 링크를 붙여넣으세요';
+    $('mJoin').classList.add('open');
+    try{ const t=await navigator.clipboard.readText(); if(parseJoin(t)){ $('joinBox').value=t.trim(); $('joinMsg').textContent='복사해 둔 링크를 자동으로 넣었어요'; fit($('joinMsg')); } }catch(e){}
+  }
+  function goJoin(hash){ location.hash=hash; location.reload(); }
+  $('btnJoin').addEventListener('click',closeMenu,true);
+  $('btnJoin').onclick=openJoin;
+  $('joinClose').onclick=()=>$('mJoin').classList.remove('open');
+  $('joinGo').onclick=()=>{ const h=parseJoin($('joinBox').value); if(!h){ toast('공유 링크를 확인해 주세요'); return; } goJoin(h); };
+  $('joinBox').addEventListener('keydown',e=>{ if(e.key==='Enter') $('joinGo').click(); });
+
+  // ---------- 최근 행사 (이 기기에 기억) ----------
+  const RC_KEY='checkin-recent';
+  const getRecent=()=>{ try{ return JSON.parse(localStorage.getItem(RC_KEY))||[]; }catch(e){ return []; } };
+  const setRecent=l=>{ try{ localStorage.setItem(RC_KEY, JSON.stringify(l.slice(0,10))); }catch(e){} };
+  function saveRecent(title){
+    if(!ROOM||!cfg) return;
+    const l=getRecent().filter(x=>x.r!==ROOM);
+    l.unshift({r:ROOM, db:cfg.databaseURL.replace(/^https:\/\//,''), k:cfg.apiKey, title:title||'Check-in', t:Date.now()}); setRecent(l);
+  }
+  const dropRecent=r=>setRecent(getRecent().filter(x=>x.r!==r));
+  function whenTxt(t){
+    const d=new Date(t), n=new Date(), y=new Date(n); y.setDate(n.getDate()-1);
+    const same=(a,b)=>a.toDateString()===b.toDateString();
+    return (same(d,n)?'오늘':same(d,y)?'어제':(d.getMonth()+1)+'.'+d.getDate())+'\u00a0'+hhmm(t);
+  }
+  const rcApps={};
+  function rcDb(x){
+    if(!window.firebase) return null;
+    try{ if(!rcApps[x.db]) rcApps[x.db]=firebase.initializeApp({apiKey:x.k, databaseURL:'https://'+x.db}, 'rc-'+x.db); return rcApps[x.db].database(); }catch(e){ return null; }
+  }
+  function showRecent(){
+    const box=$('recent'), list=getRecent().slice(0,3);
+    if(ROOM || state.people.length || !list.length){ box.hidden=true; return; }
+    box.hidden=false;
+    $('recentList').innerHTML=list.map(x=>`<div class="rc" data-r="${esc(x.r)}"><div class="rt"><b>${esc(x.title)}</b><small><i></i><span class="st">확인 중</span> · <span style="white-space:nowrap">${whenTxt(x.t)}</span></small></div><button class="go" data-go="${esc(x.r)}">이어서 열기</button><button class="x" data-x="${esc(x.r)}" aria-label="목록에서 지우기">✕</button></div>`).join('');
+    list.forEach(x=>{
+      const d=rcDb(x), row=$('recentList').querySelector(`.rc[data-r="${x.r}"]`); if(!d||!row) return;
+      d.ref('rooms/'+x.r).once('value').then(sn=>{
+        const v=sn.val();
+        if(!v){ dropRecent(x.r); row.remove(); if(!$('recentList').children.length) box.hidden=true; return; }
+        const ps=Object.values(v.people||{}), inN=ps.filter(p=>p.attended).length;
+        if(v.title && v.title!==x.title){ row.querySelector('b').textContent=v.title; const l=getRecent(); const it=l.find(y=>y.r===x.r); if(it){ it.title=v.title; setRecent(l); } }
+        row.querySelector('i').className='on'; row.querySelector('.st').textContent='진행 중 · '+inN+'/'+ps.length+'명 오심';
+      }).catch(()=>{ row.querySelector('.st').textContent='연결 안 됨'; });
+    });
+  }
+  $('recentList').addEventListener('click',e=>{
+    const g=e.target.closest('[data-go]'), x=e.target.closest('[data-x]');
+    if(g){ const it=getRecent().find(y=>y.r===g.dataset.go); if(it) goJoin('r='+it.r+'&db='+it.db+'&k='+encodeURIComponent(it.k)); }
+    if(x){ dropRecent(x.dataset.x); showRecent(); }
+  });
+
   // ---------- 실시간 공유 ----------
   const shareURL = () => location.origin + location.pathname + '#r=' + ROOM + '&db=' + cfg.databaseURL.replace(/^https:\/\//,'') + '&k=' + encodeURIComponent(cfg.apiKey);
   function openShare(){ $('shareLink').textContent = shareURL(); $('mShare').classList.add('open'); }
@@ -762,7 +858,8 @@
     try{
       await db.ref('rooms/'+key).set({title:state.title||'Check-in', created:Date.now(), people:toObj(state.people)});
       sessionStorage.setItem('checkin-justShared','1');
-      location.hash = key; location.reload();
+      try{ localStorage.removeItem(KEY); }catch(e){}   // 명단은 이제 저장소에 있으므로 기기 사본은 비움
+      location.hash = 'r='+key+'&db='+cfg.databaseURL.replace(/^https:\/\//,'')+'&k='+encodeURIComponent(cfg.apiKey); location.reload();
     }catch(e){ toast('공유 공간을 만들지 못했어요'); }
   };
   $('btnEnd').addEventListener('click',closeMenu,true);
@@ -774,8 +871,9 @@
       $('filter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));
       try{ localStorage.removeItem(KEY); }catch(e){} render(); toast('명단을 삭제했어요'); return;
     }
-    if(!(await confirmBox('명단 삭제 (회의 종료)','저장소의 명단과 참석 기록을 지웁니다.\n모든 폰에서 함께 사라집니다.'))) return;
+    if(!(await confirmBox('명단 삭제 (행사 종료)','저장소의 명단과 참석 기록을 지웁니다.\n모든 폰에서 함께 사라집니다.'))) return;
     if(base){ try{ await base.remove(); }catch(e){ toast('삭제하지 못했어요'); return; } }
+    dropRecent(ROOM);
     try{ localStorage.removeItem(KEY); }catch(e){}
     location.hash=''; location.replace(location.pathname);
   };
@@ -809,14 +907,15 @@
     else if(!base){ live.className='live err'; live.textContent='저장소에 연결할 수 없어요 (인터넷 확인)'; }
     else{
       db.ref('.info/connected').on('value',s=>{ if(live.classList.contains('err')) return; const on=!!s.val(); live.className='live'+(on?'':' off'); live.textContent= on ? '실시간 공유 중' : '연결 끊김 — 다시 연결되면 자동 반영'; });
-      let first=true;
+      let first=true, lastTitle=null;
       base.on('value', snap=>{
         const v = snap.val();
-        if(!v){ state={title:'Check-in',people:[]}; render();
+        if(!v){ dropRecent(ROOM); state={title:'Check-in',people:[]}; render();
           live.className='live err'; live.textContent='종료되었거나 잘못된 링크입니다';
-          $('empty').innerHTML='이 링크의 회의는 종료되었거나 없습니다.<br><a href="'+location.pathname+'">새로 시작하기</a>'; return; }
+          $('empty').innerHTML='이 링크의 행사는 종료되었거나 없습니다.<br><a href="'+location.pathname+'">새로 시작하기</a>'; return; }
         const a=document.activeElement, mid=a&&a.dataset?a.dataset.memo:null, draft=mid?a.value:null, pos=mid?a.selectionStart:0;
         state.title = v.title||'Check-in';
+        if(first || v.title!==lastTitle){ saveRecent(state.title); lastTitle=v.title; }
         state.people = Object.entries(v.people||{}).map(([id,p])=>({id,name:'',title:'',phone:'',info:'',memo:'',photo:'',attended:false,time:null,...p})).sort((x,y)=>(x.order||0)-(y.order||0));
         if(mid){ const me=find(mid); if(me) me.memo=draft; }
         render();
