@@ -25,6 +25,7 @@
   .board{position:sticky;top:0;z-index:20;background:var(--card);padding:8px 12px 6px;box-shadow:0 1px 0 var(--line)}
   .hd2{background:var(--card);border-bottom:1px solid var(--line);padding:0 12px 10px}
   .top{display:flex;align-items:center;gap:8px}
+  .appicon{flex:none;width:30px;height:30px;border-radius:8px;display:block}
   #meetingTitle{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;border:none;outline:none;background:transparent;padding:4px 0;color:var(--ink)}
   #meetingTitle:focus{border-bottom:2px solid var(--accent)}
   .iconbtn{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
@@ -123,6 +124,7 @@
 <body>
 <div class="hd"><div class="inner">
   <div class="top">
+    <img class="appicon" src="icon.svg" alt="" aria-hidden="true">
     <input id="meetingTitle" value="Check-in" placeholder="Check-in" aria-label="회의명">
     <label class="sbox"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="search" type="search" aria-label="이름·직함 검색"></label>
     <button class="iconbtn" id="btnMenu" aria-label="메뉴">⋯</button>
