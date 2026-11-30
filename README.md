@@ -204,3 +204,17 @@ const firebaseConfig = {
 
 **Q. 참여자도 저장소를 연결해야 하나요?**
 아니요. 링크에 저장소 정보가 들어 있어 **링크만 열면** 됩니다. 저장소 연결은 회의를 새로 만드는 호스트만 필요합니다.
+
+---
+
+## 라이선스
+
+Copyright (C) 2026 minux22
+
+이 프로그램은 **GNU 일반 공중 사용 허가서 3판(GPL-3.0)** 에 따라 배포됩니다. 전문은 [LICENSE](LICENSE) 파일을 보세요.
+
+- 누구나 자유롭게 쓰고, 고치고, 다시 배포할 수 있습니다(상업적 사용 포함).
+- 단, 이 코드를 고치거나 포함해 **배포하는 경우 그 소스도 GPL-3.0으로 공개**해야 합니다.
+- 이 프로그램은 **아무런 보증 없이** 제공됩니다.
+
+함께 쓰는 외부 라이브러리: [SheetJS](https://sheetjs.com/)(Apache-2.0), [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk)(Apache-2.0)
