@@ -126,10 +126,13 @@
   .mi{flex:none;width:26px;text-align:center;font-size:18px}
   .mt{display:flex;flex-direction:column;gap:2px;min-width:0}
   .mt b{font-size:15.5px;font-weight:600}
-  .mt small{font-size:12px;color:var(--sub)}
+  .mt small{font-size:12px;color:var(--sub);word-break:keep-all}
   .mgroup button.danger .mt b{color:#b42318}
   .mlink{align-self:flex-end;border:none;background:none;padding:6px 4px 0;font-size:12.5px;color:var(--accent);text-decoration:underline}
   #connSub.on{color:#0f6b4c;font-weight:500}
+  .mt.inl{flex:1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px}
+  .mt.inl b{flex:none}
+  .mt.inl small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
   .mclose{margin-top:16px}
   .hint{font-size:12px;color:var(--sub);margin-top:6px}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
@@ -191,19 +194,19 @@
       <div class="msec">1. 명단 입력</div>
       <div class="mgroup">
         <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>텍스트 · 엑셀 · CSV · JSON</small></span></button>
-        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>홍길동.jpg 등 성함으로 된 이미지 파일 등록</small></span></button>
+        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>이미지 파일명을 성함으로 저장해 올리면 자동 매칭 (예: 홍길동.jpg)</small></span></button>
       </div>
 
       <div class="msec">2. 실시간 공유</div>
       <div class="mgroup">
-        <button id="btnConn"><span class="mi">①</span><span class="mt"><b>데이터 저장소 연결</b><small id="connSub">연결 안 됨</small></span></button>
+        <button id="btnConn"><span class="mi">①</span><span class="mt inl"><b>데이터 저장소 연결</b><small id="connSub">연결 안 됨</small></span></button>
         <button id="btnShare"><span class="mi">②</span><span class="mt"><b id="shareLabel">공유 링크 만들기</b></span></button>
       </div>
 
       <div class="msec">3. 데이터 관리</div>
       <div class="mgroup">
-        <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>데이터 초기화</b><small>명단은 두고 참석 체크·비고만 지움</small></span></button>
-        <button id="btnEnd" class="danger" hidden><span class="mi">⏹</span><span class="mt"><b>회의 종료</b><small>저장소에서 이 회의의 명단·기록 삭제</small></span></button>
+        <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>참석 정보 초기화</b><small>명단은 두고 참석 체크·비고만 지움</small></span></button>
+        <button id="btnEnd" class="danger"><span class="mi">🗑</span><span class="mt"><b>명단 삭제</b><small id="endSub">명단·사진·참석 기록을 모두 지움</small></span></button>
       </div>
 
       <button id="btnMenuClose" class="mclose">닫기</button>
@@ -586,7 +589,7 @@
   $('search').addEventListener('input', e=>{ query=e.target.value; render(); });
   $('meetingTitle').addEventListener('input', e=>{ state.title=e.target.value; save(); if(base) later('title',()=>push({title:state.title})); });
   $('btnReset').onclick=async()=>{
-    if(!(await confirmBox('데이터 초기화','명단은 유지하고, 데이터를 초기화 합니다.'))) return;
+    if(!(await confirmBox('참석 정보 초기화','명단은 유지하고, 참석 정보를 초기화 합니다.'))) return;
     const u={}; state.people.forEach(p=>{p.attended=false;p.time=null;p.memo=''; u['people/'+p.id+'/attended']=false; u['people/'+p.id+'/time']=null; u['people/'+p.id+'/memo']='';}); push(u);
     save(); render(); toast('초기화했어요');
   };
@@ -601,7 +604,7 @@
     $('connSend').hidden = $('connOff').hidden = !myCfg;
     $('connBox').value=''; $('mConn').classList.add('open');
   }
-  { const cs=$('connSub'); if(myCfg){ cs.textContent='연결됨 · '+myCfg.databaseURL.replace(/^https:\/\//,'').split('.')[0]; cs.className='on'; } else if(ROOM && cfg){ cs.textContent='링크로 참여 중 (연결 불필요)'; } }
+  { const cs=$('connSub'); if(myCfg){ cs.textContent='연결됨 ('+myCfg.databaseURL.replace(/^https:\/\//,'').split('.')[0].replace(/-default-rtdb$/,'')+')'; cs.className='on'; } else if(ROOM && cfg){ cs.textContent='링크로 참여 중'; } }
   $('btnConn').addEventListener('click',closeMenu,true);
   $('btnConn').onclick=()=>openConn(false);
   $('connClose').onclick=()=>$('mConn').classList.remove('open');
@@ -648,15 +651,22 @@
   };
   $('btnEnd').addEventListener('click',closeMenu,true);
   $('btnEnd').onclick=async()=>{
-    if(!(await confirmBox('회의 종료','공유된 명단과 체크 기록을 서버에서 삭제합니다.\n이 링크를 연 모든 폰에서 사라집니다.'))) return;
-    try{ await base.remove(); }catch(e){ toast('삭제하지 못했어요'); return; }
+    if(!ROOM){
+      if(!state.people.length){ toast('지울 명단이 없어요'); return; }
+      if(!(await confirmBox('명단 삭제','명단·사진·참석 기록을 모두 지웁니다.'))) return;
+      state={title:'Check-in',people:[]}; filter='all'; query=''; $('search').value='';
+      $('filter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));
+      try{ localStorage.removeItem(KEY); }catch(e){} render(); toast('명단을 삭제했어요'); return;
+    }
+    if(!(await confirmBox('명단 삭제 (회의 종료)','공유된 명단과 참석 기록을 저장소에서 삭제합니다.\n이 링크를 연 모든 폰에서 사라집니다.'))) return;
+    if(base){ try{ await base.remove(); }catch(e){ toast('삭제하지 못했어요'); return; } }
     try{ localStorage.removeItem(KEY); }catch(e){}
     location.hash=''; location.replace(location.pathname);
   };
 
   if(ROOM){
     $('shareLabel').textContent='공유 링크';
-    $('btnEnd').hidden=false;
+    $('endSub').textContent='공유 중인 회의를 종료하고 모든 폰에서 삭제';
     const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
     if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
     else if(!base){ live.className='live err'; live.textContent='저장소에 연결할 수 없어요 (인터넷 확인)'; }
