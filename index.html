@@ -506,9 +506,9 @@
     }).join('');
     const e = $('empty');
     if(!state.people.length){ e.style.display='block'; e.innerHTML=EMPTY_MSG; }
-    if(typeof showRecent==='function') showRecent();
     else if(!rows.length){ e.style.display='block'; e.innerHTML='조건에 맞는 참석자가 없습니다.'; }
     else e.style.display='none';
+    if(typeof showRecent==='function') showRecent();
     stats();
   }
   function stats(){
