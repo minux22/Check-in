@@ -102,6 +102,10 @@
   .legend li{position:relative;padding-left:14px}
   .legend li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#b5a996}
   .list{display:flex;flex-direction:column;gap:10px}
+  /* 지금 보는 목록 표시 (사다리꼴 탭) */
+  .ftag{position:relative;z-index:0;display:block;width:max-content;height:21px;margin:0 0 -1px 16px;padding:2px 15px 0;font-size:11px;font-weight:800;line-height:20px;color:#fff;letter-spacing:.02em}
+  .ftag::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--tc);border-radius:7px 7px 0 0;transform:perspective(14px) rotateX(4deg);transform-origin:bottom}
+  .ftag.all{--tc:#3b342c} .ftag.in{--tc:#3a8a6f} .ftag.notin{--tc:#c55a45} .ftag.wait{--tc:#b9781c}
   .row{display:grid;grid-template-columns:46px 1fr;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:background .2s,border-color .2s}
   .row.in{background:var(--mint-soft);border-color:var(--mint)}
   .row.wait{background:var(--yellow);border-color:var(--yellow-line)}
@@ -281,6 +285,7 @@
 
 <main>
   <ul class="legend"><li>대상자 참석 시 왼쪽 체크박스 클릭</li><li class="m">대상자 연락 시 오른쪽 비고란에 기재</li></ul>
+  <div class="ftag" id="ftag" hidden></div>
   <div class="list" id="tbody"></div>
   <div class="empty" id="empty"></div>
   <div class="recent" id="recent" hidden><span class="lbl">최근 행사</span><div id="recentList"></div></div>
@@ -508,6 +513,8 @@
     if(!state.people.length){ e.style.display='block'; e.innerHTML=EMPTY_MSG; }
     else if(!rows.length){ e.style.display='block'; e.innerHTML='조건에 맞는 참석자가 없습니다.'; }
     else e.style.display='none';
+    const ft=$('ftag'), FL={all:'전체',in:'오신 분',notin:'안 오신 분',wait:'연락완료'};
+    ft.hidden = !state.people.length; ft.className='ftag '+filter; ft.textContent=FL[filter]+' '+rows.length+'명';
     if(typeof showRecent==='function') showRecent();
     stats();
   }
@@ -550,10 +557,7 @@
   $('tbody').addEventListener('change', e=>{
     if(!e.target.dataset.chk) return;
     const box=e.target, p=find(box.dataset.chk); if(!p) return;
-    if(box.checked){ setAttended(p,true); return; }
-    box.checked=true;
-    confirmBox('참석 체크 해제', `${p.name} 님의 참석 체크를 해제할까요?\n도착 시각 기록도 함께 지워집니다.`)
-      .then(ok=>{ if(ok) setAttended(p,false); else box.checked=true; });
+    setAttended(p, box.checked);
   });
   $('tbody').addEventListener('input', e=>{
     const id = e.target.dataset.memo; if(!id) return;
