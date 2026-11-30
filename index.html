@@ -123,7 +123,7 @@
   .title{font-size:12px;font-weight:700;color:var(--sub);background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:1.55}
   .title:empty{display:none}
   .row.in .title,.row.wait .title{background:rgba(255,253,249,.65)}
-  .phone{font-size:12px;letter-spacing:-.2px;font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+  .phone{align-self:flex-start;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--blue-tx);white-space:nowrap;text-decoration:none;border-bottom:1px dotted #9fbbe0;line-height:1.35;border-radius:4px;--glow:rgba(143,185,236,.85)}
   .info{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .badge{align-self:flex-start;margin-top:2px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--mint);color:var(--mint-ink)}
   .memo{flex:none;align-self:center;width:90px;height:52px;font-size:13px;line-height:1.35;resize:none;padding:6px 8px;border:1px dashed #cfc5b6;border-radius:12px;background:var(--panel-2);color:var(--ink);text-align:center;overflow:hidden;word-break:keep-all}
@@ -463,7 +463,7 @@
           <div class="ph${pc}">${ph}<span class="cam" data-cam="${p.id}" title="사진 등록">📷</span></div>
           <div class="txt">
             <div class="l1"><span class="no">${i+1}</span><span class="name">${esc(p.name)}</span><span class="title">${esc(p.title)}</span></div>
-            ${p.phone?`<div class="phone">${esc(p.phone)}</div>`:''}
+            ${p.phone?`<a class="phone" href="tel:${esc(p.phone.replace(/[^0-9+]/g,''))}">${esc(p.phone)}</a>`:''}
             ${p.info?`<div class="info">${esc(p.info)}</div>`:''}
             <span class="badge" ${p.attended&&p.time?'':'hidden'}>${p.attended&&p.time?hhmm(p.time)+' 도착':''}</span>
           </div>
@@ -782,7 +782,7 @@
 
   // 누름 표시
   document.addEventListener('pointerdown', e=>{
-    const el = e.target.closest('.ck, .mgroup button, button, .btn, .ph, .sbox'); if(!el || el.disabled) return;
+    const el = e.target.closest('.ck, .mgroup button, button, .btn, .ph, .sbox, a.phone'); if(!el || el.disabled) return;
     const cls = el.matches('.ck, .mgroup button, .xtog') ? 'led-in' : 'led';
     el.classList.remove('led','led-in'); void el.offsetWidth; el.classList.add(cls);
     clearTimeout(el._led); el._led=setTimeout(()=>el.classList.remove(cls),800);
