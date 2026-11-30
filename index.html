@@ -117,6 +117,10 @@
   .live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fb67c;margin-right:5px;vertical-align:1px}
   .live.off{color:#8a94a3}.live.off::before{background:#b8c0cb}
   .live.err{color:#b42318}.live.err::before{background:#e5484d}
+  .connstate{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:13px;background:#f0f2f6;word-break:break-all}
+  .connstate.on{background:#e6f7ef;color:#0f6b4c}
+  #connBox{height:130px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+  .dangerbtn{color:#b42318}
   .linkbox{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:#f7f8fa;font-size:12.5px;word-break:break-all;text-align:left;user-select:all;-webkit-user-select:all}
   .modal.center{align-items:center;padding:24px}
   .modal.center .dlg{border-radius:16px;max-width:340px;padding:20px 18px 16px;text-align:center}
@@ -163,6 +167,7 @@
   <div class="dlg">
     <div class="menu">
       <button id="btnOpen">📂 명단 파일 열기</button>
+      <button id="btnConn">⚙️ 저장소 연결 (Firebase)</button>
       <button id="btnShare">🔗 함께 쓰기 (실시간 공유)</button>
       <button id="btnData">📋 데이터 입력 (명단 붙여넣기·파일)</button>
       <button id="btnPhotos">🖼️ 사진 일괄 등록 (파일명 = 성함)</button>
@@ -195,6 +200,22 @@
 <div class="modal photo" id="mPhoto">
   <div class="pv"><img id="pvImg" alt=""><div class="pvcap"><b id="pvName"></b> <span id="pvTitle"></span></div>
     <div class="pvbtns"><button id="pvChange">사진 바꾸기</button><button class="primary" id="pvClose">닫기</button></div></div>
+</div>
+
+<div class="modal" id="mConn">
+  <div class="dlg">
+    <h2>저장소(Firebase) 연결</h2>
+    <p id="connWhy" hidden><b>함께 쓰기를 하려면 먼저 저장소를 연결해야 합니다.</b></p>
+    <p>함께 쓰기 기록은 호스트가 연결한 Firebase 실시간 DB에 저장됩니다. 만드는 방법은 <a href="https://github.com/minux22/Check-in#저장소firebase-연결-안내" target="_blank" rel="noopener">연결 안내서</a>를 보세요. 링크로 참여하는 사람은 연결할 필요가 없습니다.</p>
+    <div class="connstate" id="connState"></div>
+    <textarea id="connBox" placeholder="Firebase의 firebaseConfig 내용을 그대로 붙여넣으세요&#10;&#10;const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  databaseURL: &quot;https://...firebasedatabase.app&quot;,&#10;  ...&#10;};"></textarea>
+    <div class="row2">
+      <button class="primary" id="connSave">연결 저장</button>
+      <button id="connSend">다른 기기로 보내기</button>
+      <button id="connOff" class="dangerbtn">연결 해제</button>
+      <button id="connClose">닫기</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal center" id="mShare">
@@ -230,19 +251,27 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function(){
-  const FB_CONFIG = {
-    apiKey: "AIzaSyBjae7lHUFaCNk2sSqbWNDJt0yWT19uqrg",
-    authDomain: "check-in-47aca.firebaseapp.com",
-    databaseURL: "https://check-in-47aca-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "check-in-47aca",
-    storageBucket: "check-in-47aca.firebasestorage.app",
-    messagingSenderId: "844968554054",
-    appId: "1:844968554054:web:d37eb56bbc5f3bca982447"
-  };
-  // ---------- 실시간 공유 (회의 키 = 주소의 # 뒤 24자) ----------
-  const ROOM = /^[a-z0-9]{20,}$/.test(location.hash.slice(1)) ? location.hash.slice(1) : null;
+  // ---------- 저장소(Firebase) 연결: 코드에 고정하지 않고 기기마다 저장 ----------
+  const CFG_KEY = 'checkin-firebase';
+  const DB_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/;
+  const H = (()=>{ const h=location.hash.slice(1); if(!h) return {};
+    if(/^[a-z0-9]{20,}$/.test(h)) return {room:h};
+    const q=new URLSearchParams(h); return {room:q.get('r'), db:q.get('db'), k:q.get('k'), setup:q.get('setup')}; })();
+  function parseCfg(txt){
+    const o={}; String(txt||'').replace(/["']?(\w+)["']?\s*:\s*["']([^"']*)["']/g,(m,k,v)=>{ o[k]=v; });
+    if(!o.databaseURL && o.projectId) o.databaseURL='';
+    return (o.apiKey && o.databaseURL && /^https:\/\//.test(o.databaseURL)) ? {apiKey:o.apiKey, databaseURL:o.databaseURL.replace(/\/+$/,'')} : null;
+  }
+  if(H.setup){ // 설정 링크(#setup=...)로 이 기기에 저장소 연결
+    try{ const c=parseCfg(decodeURIComponent(escape(atob(H.setup)))); if(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); sessionStorage.setItem('checkin-setupDone','1'); } }catch(e){}
+    history.replaceState(null,'',location.pathname); location.reload();
+  }
+  let myCfg=null; try{ myCfg=JSON.parse(localStorage.getItem(CFG_KEY)); }catch(e){}
+  const ROOM = H.room && /^[a-z0-9]{20,}$/.test(H.room) ? H.room : null;
+  const linkCfg = (H.db && H.k && DB_HOST.test(H.db)) ? {apiKey:H.k, databaseURL:'https://'+H.db} : null;
+  const cfg = ROOM ? (linkCfg || myCfg) : myCfg;
   let db = null, base = null;
-  try{ if(window.firebase){ firebase.initializeApp(FB_CONFIG); db = firebase.database(); } }catch(e){}
+  try{ if(window.firebase && cfg){ firebase.initializeApp(cfg); db = firebase.database(); } }catch(e){}
   if(ROOM && db) base = db.ref('rooms/'+ROOM);
   const newKey = () => { const a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join(''); };
   const toObj = (people,start=0) => { const o={}; people.forEach((p,i)=>{ o[p.id]={name:p.name||'',title:p.title||'',phone:p.phone||'',info:p.info||'',memo:p.memo||'',photo:p.photo||'',attended:!!p.attended,time:p.time||null,order:start+i}; }); return o; };
@@ -537,8 +566,38 @@
   };
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 
+  // ---------- 저장소 연결 창 ----------
+  function openConn(why){
+    $('connWhy').hidden = !why;
+    const st=$('connState');
+    if(myCfg){ st.className='connstate on'; st.textContent='연결됨: '+myCfg.databaseURL.replace(/^https:\/\//,''); }
+    else { st.className='connstate'; st.textContent='연결된 저장소 없음 (이 기기 혼자 쓰기 모드)'; }
+    $('connSend').hidden = $('connOff').hidden = !myCfg;
+    $('connBox').value=''; $('mConn').classList.add('open');
+  }
+  $('btnConn').addEventListener('click',closeMenu,true);
+  $('btnConn').onclick=()=>openConn(false);
+  $('connClose').onclick=()=>$('mConn').classList.remove('open');
+  $('connSave').onclick=()=>{
+    const c=parseCfg($('connBox').value);
+    if(!c){ toast('apiKey와 databaseURL을 찾지 못했어요. 안내서를 확인하세요'); return; }
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){ toast('이 브라우저에 저장할 수 없어요'); return; }
+    sessionStorage.setItem('checkin-setupDone','1'); location.reload();
+  };
+  $('connOff').onclick=async()=>{
+    if(!(await confirmBox('연결 해제','이 기기에서 저장소 연결을 지웁니다.\n이미 만든 공유 링크는 그대로 쓸 수 있습니다.'))) return;
+    try{ localStorage.removeItem(CFG_KEY); }catch(e){} location.reload();
+  };
+  $('connSend').onclick=async()=>{
+    const url = location.origin+location.pathname+'#setup='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(myCfg)))));
+    if(!(await confirmBox('다른 기기로 보내기','이 링크를 연 기기는 내 저장소로 회의를 만들 수 있게 됩니다.\n내 다른 기기나 믿을 수 있는 호스트에게만 보내세요.'))) return;
+    if(navigator.share){ try{ await navigator.share({title:'Check-in 저장소 연결', url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    try{ await navigator.clipboard.writeText(url); toast('연결 링크를 복사했어요'); }catch(e){ toast('복사하지 못했어요'); }
+  };
+  if(sessionStorage.getItem('checkin-setupDone')){ sessionStorage.removeItem('checkin-setupDone'); setTimeout(()=>toast(myCfg?'저장소가 연결되었어요':'저장소 연결에 실패했어요'),300); }
+
   // ---------- 함께 쓰기 ----------
-  const shareURL = () => location.origin + location.pathname + '#' + ROOM;
+  const shareURL = () => location.origin + location.pathname + '#r=' + ROOM + '&db=' + cfg.databaseURL.replace(/^https:\/\//,'') + '&k=' + encodeURIComponent(cfg.apiKey);
   function openShare(){ $('shareLink').textContent = shareURL(); $('mShare').classList.add('open'); }
   $('shClose').onclick=()=>$('mShare').classList.remove('open');
   $('shCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(shareURL()); toast('링크를 복사했어요'); }catch(e){ toast('링크를 길게 눌러 직접 복사하세요'); } };
@@ -549,7 +608,8 @@
   $('btnShare').addEventListener('click',closeMenu,true);
   $('btnShare').onclick=async()=>{
     if(ROOM){ openShare(); return; }
-    if(!db){ toast('공유 서버에 연결할 수 없어요. 인터넷 연결을 확인하세요'); return; }
+    if(!myCfg){ openConn(true); return; }
+    if(!db){ toast('저장소에 연결할 수 없어요. 인터넷 연결을 확인하세요'); return; }
     if(!state.people.length){ toast('먼저 명단을 입력하세요'); return; }
     if(!(await confirmBox('함께 쓰기 시작','지금 명단을 공유 공간에 올리고\n함께 쓸 링크를 만듭니다.'))) return;
     const key = newKey();
@@ -570,8 +630,9 @@
   if(ROOM){
     $('btnShare').textContent='🔗 함께 쓰기 링크 보기';
     $('btnEnd').hidden=false;
-    const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='공유 서버에 연결 중…';
-    if(!base){ live.className='live err'; live.textContent='공유 서버에 연결할 수 없어요 (인터넷 확인)'; }
+    const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
+    if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
+    else if(!base){ live.className='live err'; live.textContent='저장소에 연결할 수 없어요 (인터넷 확인)'; }
     else{
       db.ref('.info/connected').on('value',s=>{ if(live.classList.contains('err')) return; const on=!!s.val(); live.className='live'+(on?'':' off'); live.textContent= on ? '실시간 공유 중' : '연결 끊김 — 다시 연결되면 자동 반영'; });
       let first=true;
