@@ -190,14 +190,14 @@
     <div class="menu">
       <div class="msec">1. 명단 입력</div>
       <div class="mgroup">
-        <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>엑셀 · CSV · JSON</small></span></button>
-        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>홍길동.jpg, 성춘향.png 등 파일 이름을 성함으로 저장해서 등록</small></span></button>
+        <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>텍스트 · 엑셀 · CSV · JSON</small></span></button>
+        <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>홍길동.jpg 등 성함으로 된 이미지 파일 등록</small></span></button>
       </div>
 
       <div class="msec">2. 실시간 공유</div>
       <div class="mgroup">
         <button id="btnConn"><span class="mi">①</span><span class="mt"><b>데이터 저장소 연결</b><small id="connSub">연결 안 됨</small></span></button>
-        <button id="btnShare"><span class="mi">②</span><span class="mt"><b id="shareLabel">공유 링크 만들기</b><small id="shareSub">명단을 올리고 담당자에게 보낼 링크 생성</small></span></button>
+        <button id="btnShare"><span class="mi">②</span><span class="mt"><b id="shareLabel">공유 링크 만들기</b></span></button>
       </div>
 
       <div class="msec">3. 데이터 관리</div>
@@ -655,7 +655,7 @@
   };
 
   if(ROOM){
-    $('shareLabel').textContent='공유 링크'; $('shareSub').textContent='지금 공유 중인 회의 링크 다시 보내기';
+    $('shareLabel').textContent='공유 링크';
     $('btnEnd').hidden=false;
     const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
     if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
