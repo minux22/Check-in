@@ -111,6 +111,10 @@
   .dlg h2{margin:0 0 8px;font-size:17px}
   .dlg p{margin:6px 0;color:var(--sub);font-size:13.5px;line-height:1.6}
   .dlg textarea{width:100%;height:160px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+  #pasteBox{tab-size:2;-moz-tab-size:2}
+  #pasteBox::placeholder{font-size:10.5px;line-height:1.7;letter-spacing:-.2px}
+  .guide{margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:13.5px;line-height:1.6}
+  .guide li{margin:1px 0}
   .dlg .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .dlg .row2>*{flex:1 1 calc(50% - 4px);text-align:center}
   .dlg .row2>.full{flex-basis:100%}
@@ -218,9 +222,13 @@
 <div class="modal" id="mData">
   <div class="dlg">
     <h2>성함·직함·연락처·인적사항 입력</h2>
-    <p>엑셀·한글 표를 복사해 그대로 붙여넣거나, 아래 <b>파일로 넣기</b>를 누르세요. 첫 줄에 성함, 직함 등 항목명이 있으면 열을 자동으로 맞춥니다. 항목명이 없으면 <b>성함 → 직함 → 연락처 → 인적사항</b> 순서로 읽습니다.</p>
+    <ul class="guide">
+      <li>엑셀·한글 표를 복사해 그대로 붙여넣거나, 아래 <b>파일로 넣기</b>를 누르세요.</li>
+      <li>첫 줄에 성함, 직함 등 항목명이 있으면 열을 자동으로 맞춥니다.</li>
+      <li>항목명이 없으면 <b>성함 → 직함 → 연락처 → 인적사항</b> 순서로 읽습니다.</li>
+    </ul>
+    <div class="hint">인식 가능한 항목명: 성함/성명/이름 · 직함/직위/직책 · 연락처/전화/휴대폰 · 인적사항/소속/기관 · 비고</div>
     <textarea id="pasteBox" placeholder="성함	직함	연락처	인적사항&#10;홍길동	정책기획과장	010-1234-5678	청주시 기획행정실&#10;김영희	위원	010-2222-3333	충북대 행정학과 교수"></textarea>
-    <div class="hint">인식하는 제목: 성함/성명/이름 · 직함/직위/직책 · 연락처/전화/휴대폰 · 인적사항/소속/기관 · 비고</div>
     <div class="row2">
       <label class="btn full" for="fileData">📂 파일로 넣기 (엑셀·CSV·JSON)</label>
       <input type="file" id="fileData">
