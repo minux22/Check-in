@@ -201,6 +201,7 @@
       <div class="mgroup">
         <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>텍스트 · 엑셀 · CSV · JSON</small></span></button>
         <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>대상자 성함과 동일한 이름의 이미지 파일을 올려주세요 (예: 홍길동.jpg)</small></span></button>
+        <button id="btnSave"><span class="mi">💾</span><span class="mt"><b>명단 저장</b><small>지금 명단을 JSON 파일로 저장 (사진 포함)</small></span></button>
       </div>
 
       <div class="msec">2. 실시간 공유</div>
@@ -348,9 +349,10 @@
   const status = p => p.attended ? 'in' : (p.memo && p.memo.trim() ? 'wait' : 'out');
   const hhmm = t => { const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
   function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); }
-  function confirmBox(title,msg){
+  function confirmBox(title,msg,okOnly){
     return new Promise(res=>{
       $('cTitle').textContent=title; $('cMsg').textContent=msg; $('mConfirm').classList.add('open');
+      $('cNo').hidden=!!okOnly;
       const done=v=>{ $('mConfirm').classList.remove('open'); $('cYes').onclick=$('cNo').onclick=null; res(v); };
       $('cYes').onclick=()=>done(true); $('cNo').onclick=()=>done(false);
     });
@@ -607,6 +609,20 @@
     save(); render(); toast('초기화했어요');
   };
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
+
+  // ---------- 명단 저장 (JSON, 사진 포함) ----------
+  $('btnSave').addEventListener('click',closeMenu,true);
+  $('btnSave').onclick=async()=>{
+    if(!state.people.length){ toast('저장할 명단이 없어요'); return; }
+    await confirmBox('명단 저장','JSON 파일로 저장 시, 사진도 함께 저장됩니다.',true);
+    const data={app:'checkin',v:1,title:state.title||'Check-in',
+      people:state.people.map(p=>({name:p.name||'',title:p.title||'',phone:p.phone||'',info:p.info||'',photo:p.photo||''}))};
+    const name=((state.title||'Check-in').replace(/[\\/:*?"<>|]+/g,' ').trim()||'Check-in')+'_checkin.json';
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+    toast(name+' 저장');
+  };
 
   // ---------- 저장소 연결 창 ----------
   function openConn(why){
