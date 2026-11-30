@@ -60,7 +60,7 @@
   .live.err{color:var(--coral-tx)}.live.err::before{background:var(--coral);box-shadow:0 0 0 3px var(--coral-soft)}
 
   /* ---------- 현황판 ---------- */
-  .board{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 14px 8px}
+  .board{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 14px 0}
   .seg,.names{display:grid;grid-template-columns:46px 1fr 1fr 1fr;column-gap:6px}
   .seg{position:relative}
   .grpbg{grid-column:3 / 5;grid-row:1;border:1.5px solid var(--coral);border-radius:16px;background:var(--panel)}
@@ -79,14 +79,10 @@
   .seg [data-f=notin]{background:transparent;color:var(--coral-tx)}
   .seg button.on{border-color:currentColor;box-shadow:0 3px 8px rgba(60,40,20,.12)}
   /* 참석률 */
-  .prog{display:flex;align-items:center;gap:8px;margin-top:9px}
-  .prog .pt{flex:1;height:7px;border-radius:999px;background:var(--bg-2);overflow:hidden}
-  .prog i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--mint),#9fdcc2);transition:width .4s cubic-bezier(.3,.8,.3,1)}
-  .prog b{flex:none;font-size:11.5px;font-weight:800;color:var(--mint-tx);font-variant-numeric:tabular-nums;min-width:66px;text-align:right}
 
   /* 이름 목록 (접기·펼치기) */
   .hd2{background:var(--bg);padding:0 14px 4px}
-  .names{padding-top:8px;align-items:start}
+  .names{padding-top:7px;align-items:start}
   .names.closed{display:none}
   .nl{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:1px 0;align-content:start;font-size:11.5px;line-height:1.5;text-align:center;border:1px dashed;border-radius:10px;padding:5px 3px}
   .nl:empty{display:none}
@@ -103,9 +99,8 @@
   /* ---------- 목록 ---------- */
   main{padding:8px 14px calc(40px + env(safe-area-inset-bottom))}
   .legend{display:flex;flex-direction:column;gap:2px;margin:2px 0 10px;padding:8px 12px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line);font-size:12.5px;color:var(--sub);list-style:none}
-  .legend li{display:flex;align-items:center;gap:7px}
-  .legend li::before{content:"";flex:none;width:14px;height:14px;border-radius:4px;border:1.6px solid #c9c0b3;background:var(--panel)}
-  .legend li.m::before{background:var(--yellow);border-color:var(--yellow-line);border-radius:5px}
+  .legend li{position:relative;padding-left:14px}
+  .legend li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#b5a996}
   .list{display:flex;flex-direction:column;gap:10px}
   .row{display:grid;grid-template-columns:46px 1fr;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:background .2s,border-color .2s}
   .row.in{background:var(--mint-soft);border-color:var(--mint)}
@@ -196,8 +191,11 @@
   .guide li,.clist li{white-space:nowrap;overflow:hidden;padding-left:14px;position:relative}
   .guide li::before,.clist li::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--mint)}
   .fields{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
-  .fields .lbl{display:block;margin-bottom:6px;color:var(--mint-tx)}
-  .frow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .fields .lbl{display:block;margin-bottom:8px;color:#8a6239}
+  .fgroups{display:flex;flex-wrap:wrap;gap:6px}
+  .frow{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+  .frow .chip{background:var(--panel-2);border-color:transparent}
+  .frow .chip.k{background:var(--blue-soft);border-color:#bcd5f3}
   .chip{font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink);line-height:1.6}
   .chip.k{background:var(--blue-soft);border-color:#bcd5f3;color:var(--blue-tx);font-weight:800}
   #pasteBox{display:block;width:100%;height:150px;margin-top:10px;font-size:16px;padding:12px;border:1.5px dashed #cfc5b6;border-radius:16px;background:var(--panel);color:var(--ink);tab-size:2;-moz-tab-size:2;resize:vertical}
@@ -225,6 +223,18 @@
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:16px;font-size:13.5px;font-weight:600;white-space:pre;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;text-align:center;box-shadow:0 8px 20px rgba(40,30,20,.25)}
   .toast.show{opacity:1}
   input[type=file]{display:none}
+  /* 누름 표시: 관련 색으로 불이 들어왔다가 서서히 꺼짐 */
+  button,.btn,.ck,.ph,.sbox{--glow:rgba(247,201,131,.9)}
+  .seg [data-f=in],.ck,.g2 button,#shCopy{--glow:rgba(127,207,174,.95)}
+  .seg [data-f=notin],.danger,.dangerbtn{--glow:rgba(244,164,147,.95)}
+  .seg [data-f=wait]{--glow:rgba(240,217,138,1)}
+  .g1 button,.ph,.dhead+.guide{--glow:rgba(143,185,236,.85)}
+  .xtog,.iconbtn,.sbox,button.ghost{--glow:rgba(181,169,150,.75)}
+  .led{animation:led .75s ease-out}
+  .led-in{animation:ledin .75s ease-out}
+  @keyframes led{0%{box-shadow:0 0 0 3px var(--glow),0 0 16px 4px var(--glow)}100%{box-shadow:0 0 0 0 transparent,0 0 0 0 transparent}}
+  @keyframes ledin{0%{box-shadow:inset 0 0 0 2px var(--glow),inset 0 0 22px 2px var(--glow)}100%{box-shadow:inset 0 0 0 0 transparent,inset 0 0 0 0 transparent}}
+  @media (prefers-reduced-motion: reduce){.led,.led-in{animation-duration:.3s}}
   @media (min-width:760px){ main{max-width:760px;margin:0 auto} .inner{max-width:732px;margin:0 auto} }
 </style>
 </head>
@@ -246,7 +256,6 @@
     <button data-f="notin" id="sOut" class="g"><small>안 오신 분</small><b>0</b></button>
     <button data-f="wait" id="sWait" class="g"><small>연락완료</small><b>0</b></button>
   </div>
-  <div class="prog" id="prog"><span class="pt"><i id="progFill"></i></span><b id="progTxt">참석 0%</b></div>
 </div></div>
 <div class="hd2"><div class="inner">
   <div class="names" id="names"><span></span><span class="nl" id="nIn"></span><span class="nl" id="nOut"></span><span class="nl" id="nWait"></span></div>
@@ -297,13 +306,13 @@
       <li>첫 줄에 항목명이 있을 경우 자동으로 정렬</li>
       <li>항목명이 없을 경우 성함/직함/연락처/인적사항 순 적용</li>
     </ul>
-    <div class="fields"><span class="lbl">인식 가능한 항목명</span>
+    <div class="fields"><span class="lbl">인식 가능한 항목명</span><div class="fgroups">
       <div class="frow"><span class="chip k">성함</span><span class="chip">성명</span><span class="chip">이름</span></div>
       <div class="frow"><span class="chip k">직함</span><span class="chip">직위</span><span class="chip">직책</span></div>
       <div class="frow"><span class="chip k">연락처</span><span class="chip">전화</span><span class="chip">휴대폰</span></div>
       <div class="frow"><span class="chip k">인적사항</span><span class="chip">소속</span><span class="chip">기관</span></div>
       <div class="frow"><span class="chip k">비고</span></div>
-    </div>
+    </div>    </div>
     <textarea id="pasteBox" placeholder="성함	직함	연락처	인적사항&#10;홍길동	정책기획과장	010-1234-5678	청주시 기획행정실&#10;김영희	위원	010-2222-3333	충북대 행정학과 교수"></textarea>
     <div class="row2">
       <label class="btn full" for="fileData"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h6M9 9h1"/></svg>파일로 넣기 (엑셀·CSV·JSON)</label>
@@ -479,9 +488,7 @@
     $('nOut').innerHTML = nm(ps.filter(p=>!p.attended));
     $('nWait').innerHTML = nm(ps.filter(p=>status(p)==='wait'));
     document.querySelector('.hd2').style.display = ps.length ? '' : 'none';
-    $('prog').style.display = ps.length ? '' : 'none';
-    const pct = ps.length ? Math.round(c.in/ps.length*100) : 0;
-    $('progFill').style.width = pct+'%'; $('progTxt').textContent = '참석 '+pct+'%';
+
   }
   function updateRow(p){
     const r = document.querySelector(`.row[data-id="${p.id}"]`); if(!r) return;
@@ -774,6 +781,14 @@
     try{ localStorage.removeItem(KEY); }catch(e){}
     location.hash=''; location.replace(location.pathname);
   };
+
+  // 누름 표시
+  document.addEventListener('pointerdown', e=>{
+    const el = e.target.closest('.ck, .mgroup button, button, .btn, .ph, .sbox'); if(!el || el.disabled) return;
+    const cls = el.matches('.ck, .mgroup button, .xtog') ? 'led-in' : 'led';
+    el.classList.remove('led','led-in'); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el._led); el._led=setTimeout(()=>el.classList.remove(cls),800);
+  }, {passive:true});
 
   // 열리는 창마다 문장 맞춤
   const mo = new MutationObserver(list=>list.forEach(m=>{ if(m.target.classList.contains('open')) fitIn(m.target); }));
