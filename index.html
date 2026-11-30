@@ -901,7 +901,6 @@
   { let v=null; try{ v=localStorage.getItem('checkin-names'); }catch(e){} setNames(v!=='0'); }
 
   if(ROOM){
-    $('shareLabel').textContent='공유 링크';
     const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
     if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
     else if(!base){ live.className='live err'; live.textContent='저장소에 연결할 수 없어요 (인터넷 확인)'; }
