@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>회의 참석자 체크</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --mint:#c9f2e1; --mint-line:#5cc79f; --mint-ink:#0f6b4c;
+    --yellow:#fff3b5; --yellow-line:#e8c23a; --yellow-ink:#7a5a00;
+    --ink:#1d2430; --sub:#5f6b7a; --line:#e3e7ec; --bg:#f3f5f8; --card:#fff;
+    --accent:#2f6fde;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;-webkit-text-size-adjust:100%}
+  .hd{background:var(--card);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+  .board{position:sticky;top:0;z-index:20;background:var(--card);padding:8px 12px 6px;box-shadow:0 1px 0 var(--line)}
+  .hd2{background:var(--card);border-bottom:1px solid var(--line);padding:0 12px 10px}
+  .top{display:flex;align-items:center;gap:8px}
+  #meetingTitle{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;border:none;outline:none;background:transparent;padding:4px 0;color:var(--ink)}
+  #meetingTitle:focus{border-bottom:2px solid var(--accent)}
+  .iconbtn{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
+  /* 통계 = 필터 */
+  .seg,.names{display:grid;grid-template-columns:46px 1fr 1fr 1fr;column-gap:5px}
+  .seg{position:relative}
+  .grpbg{grid-column:3 / 5;grid-row:1;border:1.5px solid #f2a7a7;border-radius:12px;background:#fff}
+  .seg button{grid-row:1;font:inherit;border:1.5px solid transparent;border-radius:10px;padding:6px 0 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+  .seg button.g{margin:3px 0;}
+  .seg #sOut{margin-left:3px;grid-column:3}
+  .seg #sWait{margin-right:3px;grid-column:4}
+  .seg #sTotal{grid-column:1}.seg #sIn{grid-column:2}
+  .seg button small{font-size:12px;font-weight:500;white-space:nowrap}
+  .seg button b{font-size:19px}
+  .seg [data-f=all]{background:#2b3442;color:#fff;justify-content:center}
+  .seg [data-f=all] small{font-size:11px;opacity:.85}
+  .seg [data-f=all].on{border-color:#2b3442;box-shadow:0 0 0 2px #fff inset,0 1px 4px rgba(0,0,0,.2)}
+  .seg [data-f=in]{background:var(--mint);color:var(--mint-ink)}
+  .seg [data-f=wait]{background:var(--yellow);color:var(--yellow-ink)}
+  .seg [data-f=notin]{background:transparent;color:#9b2c2c}
+  .seg button.on{border-color:currentColor;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .names{padding-top:8px;align-items:start}
+  .nl{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:1px 0;align-content:start;font-size:11px;line-height:1.45;text-align:center;
+      border:1px dashed;border-radius:8px;padding:5px 3px}
+  .nl:empty{display:none}
+  #nIn{grid-column:2} #nOut{grid-column:3} #nWait{grid-column:4}
+  .nl::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top:0;border-bottom:6px solid}
+  .nl em{font-style:normal;white-space:nowrap;flex:0 0 50%;min-width:max-content;text-align:center;padding:0 1px}
+  #nIn{color:#3f8f71;border-color:#86d0b3;background:#f1fbf7} #nIn::before{border-bottom-color:#86d0b3}
+  #nOut{color:#b06a6a;border-color:#f0b3b3;background:#fef6f6;margin:0 3px} #nOut::before{border-bottom-color:#f0b3b3}
+  #nWait{color:#8f7418;border-color:#e8cf6e;background:#fffbe8;margin:0 3px} #nWait::before{border-bottom-color:#e8cf6e}
+  .sbox{flex:0 0 118px;display:flex;align-items:center;gap:5px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#f7f8fa;color:var(--sub);transition:flex-basis .2s}
+  .sbox:focus-within{flex-basis:150px;border-color:var(--accent);background:#fff}
+  .sbox svg{flex:none}
+  #search{flex:1;min-width:0;width:100%;border:none;outline:none;background:transparent;font:inherit;font-size:14px;padding:0;color:var(--ink);-webkit-appearance:none;appearance:none}
+  main{padding:10px 10px calc(40px + env(safe-area-inset-bottom))}
+  .legend{font-size:12.5px;color:var(--sub);margin:0 2px 8px;padding-left:16px;line-height:1.6}
+  .list{display:flex;flex-direction:column;gap:8px}
+  /* 카드 */
+  .row{display:grid;grid-template-columns:40px 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:background .15s,border-color .15s}
+  .row.in{background:var(--mint);border-color:var(--mint-line)}
+  .row.wait{background:var(--yellow);border-color:var(--yellow-line)}
+  .ck{display:flex;align-items:center;justify-content:center;cursor:pointer;border-right:1px solid rgba(0,0,0,.06)}
+  .chk{width:22px;height:22px;margin:0;accent-color:var(--mint-ink);cursor:pointer}
+  .main{display:flex;gap:10px;padding:10px;min-width:0;align-items:center}
+  .ck:active{background:rgba(15,107,76,.14)}
+  .ph{cursor:zoom-in}
+  .ph{position:relative;flex:none;width:56px;height:70px;border-radius:8px;background:#e9edf2;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#9aa5b1;font-size:20px;font-weight:700}
+  .ph img{width:100%;height:100%;object-fit:cover}
+  .cam{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:8px 0 8px 0;background:rgba(255,255,255,.88);font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .l1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .no{font-size:11px;color:var(--sub)}
+  .name{font-weight:700;font-size:17px}
+  .title{font-size:14px;color:var(--ink);opacity:.8}
+  .phone{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}
+  .info{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .badge{align-self:flex-start;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(15,107,76,.14);color:var(--mint-ink)}
+  .memo{flex:none;align-self:center;width:92px;height:52px;font:inherit;font-size:13px;line-height:1.35;resize:none;padding:6px 8px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.7);text-align:center;overflow:hidden;word-break:keep-all}
+  .memo::placeholder{font-size:12px;line-height:1.45}
+  .memo:focus{outline:2px solid var(--accent);background:#fff}
+  .memo::placeholder{color:#a3acb7}
+  .empty{padding:40px 16px;text-align:center;color:var(--sub);background:var(--card);border-radius:14px;line-height:1.7}
+  .empty b{color:var(--ink)}
+  /* 공통 버튼 */
+  button,.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* 하단 시트 */
+  .modal{position:fixed;inset:0;background:rgba(20,26,35,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .modal.open{display:flex}
+  .dlg{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  .dlg h2{margin:0 0 8px;font-size:17px}
+  .dlg p{margin:6px 0;color:var(--sub);font-size:13.5px;line-height:1.6}
+  .dlg textarea{width:100%;height:160px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+  .dlg .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .dlg .row2>*{flex:1 1 calc(50% - 4px);text-align:center}
+  .dlg code{background:#f0f2f6;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .menu{display:flex;flex-direction:column;gap:8px}
+  .menu button{text-align:left;padding:14px}
+  .menu button.danger{color:#b42318}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  input[type=file]{display:none}
+  .modal.center{align-items:center;padding:24px}
+  .modal.center .dlg{border-radius:16px;max-width:340px;padding:20px 18px 16px;text-align:center}
+  .modal.center .dlg p{font-size:15px;color:var(--ink);white-space:pre-line}
+  .modal.photo{align-items:center;background:rgba(10,14,20,.82)}
+  .pv{width:min(86vw,380px);text-align:center;color:#fff}
+  .pv img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:#333;display:block}
+  .pvcap{margin:12px 0;font-size:18px}.pvcap span{opacity:.8;font-size:15px}
+  .pvbtns{display:flex;gap:8px}.pvbtns button{flex:1}
+  @media (min-width:760px){ main{max-width:760px;margin:0 auto} .inner{max-width:740px;margin:0 auto} }
+</style>
+</head>
+<body>
+<div class="hd"><div class="inner">
+  <div class="top">
+    <input id="meetingTitle" value="회의 참석자 명단" aria-label="회의명">
+    <label class="sbox"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="search" type="search" aria-label="이름·직함 검색"></label>
+    <button class="iconbtn" id="btnMenu" aria-label="메뉴">⋯</button>
+  </div>
+</div></div>
+<div class="board"><div class="inner">
+  <div class="seg" id="filter">
+    <div class="grpbg"></div>
+    <button data-f="all" class="on" id="sTotal"><small>전체</small><b>0</b></button>
+    <button data-f="in" id="sIn"><small>오신 분</small><b>0</b></button>
+    <button data-f="notin" id="sOut" class="g"><small>안 오신 분</small><b>0</b></button>
+    <button data-f="wait" id="sWait" class="g"><small>연락완료</small><b>0</b></button>
+  </div>
+</div></div>
+<div class="hd2"><div class="inner">
+  <div class="names"><span></span><span class="nl" id="nIn"></span><span class="nl" id="nOut"></span><span class="nl" id="nWait"></span></div>
+</div></div>
+
+<main>
+  <ul class="legend"><li>대상자 참석 시 왼쪽 체크박스 클릭</li><li>대상자 연락 시 오른쪽 비고란에 기재</li></ul>
+  <div class="list" id="tbody"></div>
+  <div class="empty" id="empty"></div>
+</main>
+
+<!-- menu sheet -->
+<div class="modal" id="mMenu">
+  <div class="dlg">
+    <div class="menu">
+      <button id="btnData">📋 데이터 입력 (명단 붙여넣기·파일)</button>
+      <button id="btnPhotos">🖼️ 사진 일괄 등록 (파일명 = 성함)</button>
+      <button id="btnCopy">📤 결과 복사 (엑셀·한글 붙여넣기용)</button>
+      <button id="btnReset" class="danger">↺ 참석 초기화</button>
+      <button id="btnMenuClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- data modal -->
+<div class="modal" id="mData">
+  <div class="dlg">
+    <h2>참석자 데이터 입력</h2>
+    <p>엑셀·한글 표에서 범위를 복사해 그대로 붙여넣거나, 엑셀/CSV 파일을 불러오세요. 첫 줄에 <code>성함</code> <code>직함</code> <code>연락처</code> <code>인적사항</code> 같은 제목이 있으면 열을 자동으로 맞춥니다. 제목이 없으면 <b>성함 → 직함 → 연락처 → 인적사항</b> 순서로 읽습니다.</p>
+    <textarea id="pasteBox" placeholder="성함	직함	연락처	인적사항&#10;홍길동	정책기획과장	010-1234-5678	청주시 기획행정실&#10;김영희	위원	010-2222-3333	충북대 행정학과 교수"></textarea>
+    <div class="hint">인식하는 제목: 성함/성명/이름 · 직함/직위/직책 · 연락처/전화/휴대폰 · 인적사항/소속/기관 · 비고</div>
+    <div class="row2">
+      <label class="btn" for="fileData">엑셀·CSV 파일 불러오기</label>
+      <input type="file" id="fileData" accept=".xlsx,.xls,.csv,.txt">
+      <button id="btnCancel">닫기</button>
+      <button id="btnAppend">기존 명단에 추가</button>
+      <button class="primary" id="btnReplace">새 명단으로 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- confirm modal -->
+<div class="modal photo" id="mPhoto">
+  <div class="pv"><img id="pvImg" alt=""><div class="pvcap"><b id="pvName"></b> <span id="pvTitle"></span></div>
+    <div class="pvbtns"><button id="pvChange">사진 바꾸기</button><button class="primary" id="pvClose">닫기</button></div></div>
+</div>
+
+<div class="modal center" id="mConfirm">
+  <div class="dlg" style="max-width:420px">
+    <h2 id="cTitle">확인</h2>
+    <p id="cMsg"></p>
+    <div class="row2">
+      <button id="cNo">취소</button>
+      <button class="primary" id="cYes">확인</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="filePhotos" accept="image/*" multiple>
+<input type="file" id="fileOne" accept="image/*">
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const KEY = 'meeting-attendance-v1';
+  let state = { title:'회의 참석자 명단', people:[] };
+  let filter = 'all', query = '', photoTarget = null;
+
+  // ---------- storage ----------
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){ toast('브라우저 저장 공간이 부족해 일부가 저장되지 않았을 수 있어요'); }
+  }
+  function load(){
+    try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.people)) state = s; }catch(e){}
+  }
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2,10);
+  const status = p => p.attended ? 'in' : (p.memo && p.memo.trim() ? 'wait' : 'out');
+  const hhmm = t => { const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); }
+  function confirmBox(title,msg){
+    return new Promise(res=>{
+      $('cTitle').textContent=title; $('cMsg').textContent=msg; $('mConfirm').classList.add('open');
+      const done=v=>{ $('mConfirm').classList.remove('open'); $('cYes').onclick=$('cNo').onclick=null; res(v); };
+      $('cYes').onclick=()=>done(true); $('cNo').onclick=()=>done(false);
+    });
+  }
+
+  // ---------- render ----------
+  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br>오른쪽 위 <b>⋯</b> → <b>데이터 입력</b>에서 명단을 붙여넣으세요.';
+  function render(){
+    $('meetingTitle').value = state.title || '';
+    const tb = $('tbody');
+    const q = query.trim().toLowerCase();
+    const rows = state.people.map((p,i)=>({p,i})).filter(({p})=>{
+      if(filter==='notin' ? status(p)==='in' : (filter!=='all' && status(p)!==filter)) return false;
+      if(q && !(p.name+' '+p.title+' '+p.info+' '+p.phone).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    tb.innerHTML = rows.map(({p,i})=>{
+      const ph = p.photo ? `<img src="${p.photo}" alt="">` : esc((p.name||'?').trim().charAt(0));
+      return `<div class="row ${status(p)}" data-id="${p.id}">
+        <label class="ck"><input type="checkbox" class="chk" data-chk="${p.id}" ${p.attended?'checked':''} aria-label="참석 확인"></label>
+        <div class="main tap">
+          <div class="ph">${ph}<span class="cam" data-cam="${p.id}" title="사진 등록">📷</span></div>
+          <div class="txt">
+            <div class="l1"><span class="no">${i+1}</span><span class="name">${esc(p.name)}</span><span class="title">${esc(p.title)}</span></div>
+            ${p.phone?`<div class="phone">${esc(p.phone)}</div>`:''}
+            ${p.info?`<div class="info">${esc(p.info)}</div>`:''}
+            <span class="badge" ${p.attended&&p.time?'':'hidden'}>${p.attended&&p.time?hhmm(p.time)+' 도착':''}</span>
+          </div>
+          <textarea class="memo" rows="2" data-memo="${p.id}" placeholder="비고&#10;(연락 내용)">${esc(p.memo)}</textarea>
+        </div>
+      </div>`;
+    }).join('');
+    const e = $('empty');
+    if(!state.people.length){ e.style.display='block'; e.innerHTML=EMPTY_MSG; }
+    else if(!rows.length){ e.style.display='block'; e.innerHTML='조건에 맞는 참석자가 없습니다.'; }
+    else e.style.display='none';
+    stats();
+  }
+  function stats(){
+    const ps=state.people, c={in:0,wait:0,out:0}; ps.forEach(p=>c[status(p)]++);
+    $('sTotal').querySelector('b').textContent=ps.length; $('sIn').querySelector('b').textContent=c.in;
+    $('sWait').querySelector('b').textContent=c.wait; $('sOut').querySelector('b').textContent=c.wait+c.out;
+    const nm = list => list.map(p=>`<em>${esc(p.name)}</em>`).join('');
+    $('nIn').innerHTML = nm(ps.filter(p=>p.attended));
+    $('nOut').innerHTML = nm(ps.filter(p=>!p.attended));
+    $('nWait').innerHTML = nm(ps.filter(p=>status(p)==='wait'));
+    document.querySelector('.hd2').style.display = ps.length ? '' : 'none';
+  }
+  function updateRow(p){
+    const r = document.querySelector(`.row[data-id="${p.id}"]`); if(!r) return;
+    r.className = 'row '+status(p);
+    r.querySelector('.chk').checked = !!p.attended;
+    const b = r.querySelector('.badge');
+    if(p.attended && p.time){ b.textContent=hhmm(p.time)+' 도착'; b.hidden=false; } else { b.textContent=''; b.hidden=true; }
+    stats();
+  }
+  const find = id => state.people.find(p=>p.id===id);
+  let pvPerson=null;
+  function openPhoto(p){ pvPerson=p; $('pvImg').src=p.photo; $('pvName').textContent=p.name; $('pvTitle').textContent=p.title||''; $('mPhoto').classList.add('open'); }
+  $('pvClose').onclick=()=>$('mPhoto').classList.remove('open');
+  $('pvChange').onclick=()=>{ $('mPhoto').classList.remove('open'); photoTarget=pvPerson&&pvPerson.id; $('fileOne').value=''; $('fileOne').click(); };
+  function setAttended(p,v){ p.attended=v; p.time = v ? Date.now() : null; save();
+    if(filter!=='all') render(); else updateRow(p); }
+
+  // ---------- table events ----------
+  $('tbody').addEventListener('click', e=>{
+    const cam = e.target.closest('[data-cam]');
+    if(cam){ e.stopPropagation(); photoTarget = cam.dataset.cam; $('fileOne').value=''; $('fileOne').click(); return; }
+    const ph = e.target.closest('.ph'); if(!ph) return;   // 카드 본문은 눌러도 체크되지 않음
+    const p = find(ph.closest('.row').dataset.id); if(!p) return;
+    if(p.photo) openPhoto(p);
+    else { photoTarget = p.id; $('fileOne').value=''; $('fileOne').click(); }
+  });
+  $('tbody').addEventListener('change', e=>{
+    if(!e.target.dataset.chk) return;
+    const box=e.target, p=find(box.dataset.chk); if(!p) return;
+    if(box.checked){ setAttended(p,true); return; }
+    box.checked=true;
+    confirmBox('참석 체크 해제', `${p.name} 님의 참석 체크를 해제할까요?\n도착 시각 기록도 함께 지워집니다.`)
+      .then(ok=>{ if(ok) setAttended(p,false); else box.checked=true; });
+  });
+  $('tbody').addEventListener('input', e=>{
+    const id = e.target.dataset.memo; if(!id) return;
+    const p = find(id); if(!p) return;
+    const had = !!(p.memo && p.memo.trim());
+    p.memo = e.target.value;
+    // 메모를 새로 쓰기 시작하면 노란색(도착 전) 상태로 → 체크박스로 다시 민트
+    if(!had && p.memo.trim() && p.attended){ p.attended=false; p.time=null; }
+    save(); updateRow(p);
+  });
+  $('tbody').addEventListener('focusout', e=>{ if(e.target.dataset.memo && filter!=='all') render(); });
+
+  // ---------- data parsing ----------
+  const COLS = {
+    name:/^(성함|성명|이름|name)$/i, title:/^(직함|직위|직책|직급|title)$/i,
+    phone:/(연락처|전화|휴대폰|핸드폰|phone|mobile)/i, info:/(인적사항|소속|기관|단체|약력|info)/i,
+    memo:/^(비고|메모)$/i, photo:/^(사진|photo)$/i
+  };
+  function rowsToPeople(rows){
+    rows = rows.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(c=>c));
+    if(!rows.length) return [];
+    const head = rows[0]; const map = {}; let hits=0;
+    head.forEach((h,i)=>{ for(const k in COLS){ if(map[k]===undefined && COLS[k].test(h.replace(/\s/g,''))){ map[k]=i; hits++; break; } } });
+    let body = rows;
+    if(hits>=1 && map.name!==undefined){ body = rows.slice(1); }
+    else { // 제목 없음: 순서대로 (사진 열이 있다면 비어 있으므로 건너뜀)
+      map.name=0; map.title=1; map.phone=2; map.info=3; delete map.memo; delete map.photo;
+    }
+    return body.map(r=>({
+      id:uid(), name:r[map.name]||'', title:r[map.title]||'', phone:r[map.phone]||'',
+      info:r[map.info]||'', memo: map.memo!==undefined ? (r[map.memo]||'') : '',
+      photo: (map.photo!==undefined && /^data:image\//.test(r[map.photo]||'')) ? r[map.photo] : '',
+      attended:false, time:null
+    })).filter(p=>p.name);
+  }
+  function parseText(t){
+    const lines = t.replace(/\r/g,'').split('\n');
+    const tab = lines.some(l=>l.includes('\t'));
+    return lines.map(l=> tab ? l.split('\t') : splitCSV(l));
+  }
+  function splitCSV(l){
+    const out=[]; let cur='', q=false;
+    for(let i=0;i<l.length;i++){ const c=l[i];
+      if(q){ if(c==='"'){ if(l[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+      else if(c==='"') q=true; else if(c===','){ out.push(cur); cur=''; } else cur+=c; }
+    out.push(cur); return out;
+  }
+  let pendingRows = null;
+  $('fileData').addEventListener('change', async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    try{
+      if(/\.(xlsx|xls)$/i.test(f.name)){
+        if(typeof XLSX==='undefined'){ toast('엑셀 읽기 모듈을 불러오지 못했어요. 복사-붙여넣기를 이용하세요'); return; }
+        const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
+        pendingRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+        $('pasteBox').value = pendingRows.map(r=>r.join('\t')).join('\n');
+      } else {
+        let txt = await f.text();
+        $('pasteBox').value = txt; pendingRows=null;
+      }
+      toast(f.name+' 불러옴 — 내용을 확인하고 적용하세요');
+    }catch(err){ toast('파일을 읽지 못했어요'); }
+    e.target.value='';
+  });
+  function applyData(replace){
+    const people = rowsToPeople(parseText($('pasteBox').value));
+    if(!people.length){ toast('인식된 참석자가 없어요. 성함 열을 확인하세요'); return; }
+    if(replace) state.people = people; else state.people = state.people.concat(people);
+    save(); render(); $('mData').classList.remove('open'); $('pasteBox').value='';
+    toast(people.length+'명 '+(replace?'적용':'추가')+' 완료');
+  }
+  const closeMenu=()=>$('mMenu').classList.remove('open');
+  $('btnMenu').onclick=()=>$('mMenu').classList.add('open');
+  $('btnMenuClose').onclick=closeMenu;
+  ['btnData','btnPhotos','btnCopy','btnReset'].forEach(id=>$(id).addEventListener('click',closeMenu,true));
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m && m.id!=='mConfirm') m.classList.remove('open'); }));
+  $('btnData').onclick=()=>$('mData').classList.add('open');
+  $('btnCancel').onclick=()=>$('mData').classList.remove('open');
+  $('btnReplace').onclick=async()=>{
+    if(state.people.length && !(await confirmBox('새 명단으로 바꾸기','현재 명단과 참석 체크·메모가 모두 새 데이터로 바뀝니다. 계속할까요?'))) return;
+    applyData(true);
+  };
+  $('btnAppend').onclick=()=>applyData(false);
+
+  // ---------- photos ----------
+  function resize(file){
+    return new Promise((res,rej)=>{
+      const r = new FileReader();
+      r.onload = ()=>{ const img=new Image(); img.onload=()=>{
+          const W=160,H=200, c=document.createElement('canvas'); c.width=W; c.height=H;
+          const s=Math.max(W/img.width,H/img.height), w=img.width*s, h=img.height*s;
+          c.getContext('2d').drawImage(img,(W-w)/2,(H-h)/2,w,h);
+          res(c.toDataURL('image/jpeg',0.82)); };
+        img.onerror=rej; img.src=r.result; };
+      r.onerror=rej; r.readAsDataURL(file);
+    });
+  }
+  $('fileOne').addEventListener('change', async e=>{
+    const f=e.target.files[0], p=find(photoTarget); if(!f||!p) return;
+    try{ p.photo = await resize(f); save(); render(); }catch(err){ toast('이미지를 읽지 못했어요'); }
+  });
+  $('btnPhotos').onclick=()=>{
+    if(!state.people.length){ toast('먼저 명단을 입력하세요'); return; }
+    $('filePhotos').value=''; $('filePhotos').click();
+  };
+  $('filePhotos').addEventListener('change', async e=>{
+    let ok=0, miss=[];
+    for(const f of e.target.files){
+      const base = f.name.replace(/\.[^.]+$/,'').replace(/\s/g,'');
+      const p = state.people.find(p=>p.name.replace(/\s/g,'')===base) ||
+                state.people.find(p=>base.includes(p.name.replace(/\s/g,'')) && p.name.length>=2);
+      if(!p){ miss.push(f.name); continue; }
+      try{ p.photo = await resize(f); ok++; }catch(err){ miss.push(f.name); }
+    }
+    save(); render();
+    toast(`사진 ${ok}장 등록` + (miss.length?` · 이름 불일치 ${miss.length}장`:''));
+  });
+
+  // ---------- toolbar ----------
+  $('filter').addEventListener('click', e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    filter=b.dataset.f; $('filter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render();
+  });
+  $('search').addEventListener('input', e=>{ query=e.target.value; render(); });
+  $('meetingTitle').addEventListener('input', e=>{ state.title=e.target.value; save(); });
+  $('btnReset').onclick=async()=>{
+    if(!(await confirmBox('참석 초기화','명단은 유지하고, 데이터를 초기화 합니다.'))) return;
+    state.people.forEach(p=>{p.attended=false;p.time=null;p.memo='';}); save(); render(); toast('초기화했어요');
+  };
+  $('btnCopy').onclick=async()=>{
+    const lines=[['연번','성함','직함','연락처','인적사항','참석','도착시각','비고'].join('\t')];
+    state.people.forEach((p,i)=>lines.push([i+1,p.name,p.title,p.phone,p.info,p.attended?'오심':(p.memo&&p.memo.trim()?'안 오심(연락)':'안 오심'),p.attended&&p.time?hhmm(p.time):'',(p.memo||'').replace(/\s+/g,' ')].join('\t')));
+    try{ await navigator.clipboard.writeText(lines.join('\n')); toast('복사했어요 — 엑셀·한글 표에 붙여넣으세요'); }
+    catch(e){ $('pasteBox').value=lines.join('\n'); $('mData').classList.add('open'); toast('자동 복사가 막혀 있어요. 상자 안 내용을 직접 복사하세요'); }
+  };
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
