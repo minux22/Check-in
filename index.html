@@ -90,6 +90,9 @@
   .memo::placeholder{color:#a3acb7}
   .empty{padding:40px 16px;text-align:center;color:var(--sub);background:var(--card);border-radius:14px;line-height:1.7}
   .empty b{color:var(--ink)}
+  .bigopen{margin:14px 0 8px;padding:12px 22px;font-size:16px;border-radius:12px}
+  .empty small{font-size:12.5px}
+  body.drag main{outline:3px dashed var(--accent);outline-offset:-6px}
   /* 공통 버튼 */
   button,.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--ink)}
   button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -159,6 +162,7 @@
 <div class="modal" id="mMenu">
   <div class="dlg">
     <div class="menu">
+      <button id="btnOpen">📂 명단 파일 열기</button>
       <button id="btnShare">🔗 함께 쓰기 (실시간 공유)</button>
       <button id="btnData">📋 데이터 입력 (명단 붙여넣기·파일)</button>
       <button id="btnPhotos">🖼️ 사진 일괄 등록 (파일명 = 성함)</button>
@@ -218,6 +222,7 @@
 </div>
 
 <input type="file" id="filePhotos" accept="image/*" multiple>
+<input type="file" id="fileRoster">
 <input type="file" id="fileOne" accept="image/*">
 <div class="toast" id="toast"></div>
 
@@ -275,7 +280,7 @@
   }
 
   // ---------- render ----------
-  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br>오른쪽 위 <b>⋯</b> → <b>데이터 입력</b>에서 명단을 붙여넣으세요.';
+  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br><button class="primary bigopen" data-open="1">📂 명단 파일 열기</button><br><small>엑셀·CSV 파일이나 Claude가 만든 명단 파일을 고르세요</small>';
   function render(){
     if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
     const tb = $('tbody');
@@ -414,6 +419,49 @@
     }catch(err){ toast('파일을 읽지 못했어요'); }
     e.target.value='';
   });
+  // ---------- 명단 파일 열기 (한 번에 적용) ----------
+  function setRoster(people, title){
+    people = people.map(p=>({id:p.id||uid(), name:p.name||'', title:p.title||'', phone:p.phone||'', info:p.info||'',
+      memo:p.memo||'', photo:/^data:image\//.test(p.photo||'')?p.photo:'', attended:false, time:null})).filter(p=>p.name);
+    if(!people.length){ toast('인식된 참석자가 없어요'); return false; }
+    if(title) state.title = title;
+    if(base){ base.update({title:state.title||'Check-in', people:toObj(people)}); }
+    state.people = people; filter='all'; query=''; $('search').value='';
+    $('filter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));
+    save(); render(); toast(people.length+'명 명단을 불러왔어요');
+    return true;
+  }
+  async function openRosterFile(f){
+    if(!f) return;
+    let people=null, title=null;
+    try{
+      if(/\.json$/i.test(f.name) || f.type==='application/json'){
+        const j = JSON.parse(await f.text());
+        if(!j || !Array.isArray(j.people)) throw 0;
+        people = j.people; title = j.title;
+      } else if(/\.(xlsx|xls)$/i.test(f.name)){
+        if(typeof XLSX==='undefined'){ toast('엑셀 읽기 모듈을 불러오지 못했어요'); return; }
+        const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
+        people = rowsToPeople(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''}));
+        title = f.name.replace(/\.[^.]+$/,'');
+      } else {
+        people = rowsToPeople(parseText(await f.text()));
+        title = f.name.replace(/\.[^.]+$/,'');
+      }
+    }catch(e){ toast('명단 파일을 읽지 못했어요'); return; }
+    if(state.people.length && !(await confirmBox('명단 바꾸기','지금 명단을 새 파일의 명단으로 바꿉니다.\n체크·비고 기록도 함께 초기화됩니다.'))) return;
+    setRoster(people, title);
+  }
+  const pickRoster = ()=>{ $('fileRoster').value=''; $('fileRoster').click(); };
+  $('fileRoster').addEventListener('change', e=>openRosterFile(e.target.files[0]));
+  $('btnOpen').addEventListener('click',()=>$('mMenu').classList.remove('open'),true);
+  $('btnOpen').onclick = pickRoster;
+  $('empty').addEventListener('click', e=>{ if(e.target.closest('[data-open]')) pickRoster(); });
+  // PC: 파일을 화면에 끌어다 놓아도 열림
+  addEventListener('dragover', e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')){ e.preventDefault(); document.body.classList.add('drag'); } });
+  addEventListener('dragleave', e=>{ if(!e.relatedTarget) document.body.classList.remove('drag'); });
+  addEventListener('drop', e=>{ document.body.classList.remove('drag'); const f=e.dataTransfer?.files?.[0]; if(f && !e.target.closest('.dlg')){ e.preventDefault(); openRosterFile(f); } });
+
   function applyData(replace){
     const people = rowsToPeople(parseText($('pasteBox').value));
     if(!people.length){ toast('인식된 참석자가 없어요. 성함 열을 확인하세요'); return; }
