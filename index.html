@@ -195,9 +195,7 @@
   .fgroups{display:flex;flex-wrap:wrap;gap:6px}
   .frow{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
   .frow .chip{background:var(--panel-2);border-color:transparent}
-  .frow .chip.k{background:var(--blue-soft);border-color:#bcd5f3}
   .chip{font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink);line-height:1.6}
-  .chip.k{background:var(--blue-soft);border-color:#bcd5f3;color:var(--blue-tx);font-weight:800}
   #pasteBox{display:block;width:100%;height:150px;margin-top:10px;font-size:16px;padding:12px;border:1.5px dashed #cfc5b6;border-radius:16px;background:var(--panel);color:var(--ink);tab-size:2;-moz-tab-size:2;resize:vertical}
   #pasteBox:focus{outline:none;border-style:solid;border-color:var(--mint)}
   #pasteBox::placeholder{font-size:12px;line-height:1.7;letter-spacing:-.3px;color:#ab9f90}
@@ -307,11 +305,11 @@
       <li>항목명이 없을 경우 성함/직함/연락처/인적사항 순 적용</li>
     </ul>
     <div class="fields"><span class="lbl">인식 가능한 항목명</span><div class="fgroups">
-      <div class="frow"><span class="chip k">성함</span><span class="chip">성명</span><span class="chip">이름</span></div>
-      <div class="frow"><span class="chip k">직함</span><span class="chip">직위</span><span class="chip">직책</span></div>
-      <div class="frow"><span class="chip k">연락처</span><span class="chip">전화</span><span class="chip">휴대폰</span></div>
-      <div class="frow"><span class="chip k">인적사항</span><span class="chip">소속</span><span class="chip">기관</span></div>
-      <div class="frow"><span class="chip k">비고</span></div>
+      <div class="frow"><span class="chip">성함</span><span class="chip">성명</span><span class="chip">이름</span></div>
+      <div class="frow"><span class="chip">직함</span><span class="chip">직위</span><span class="chip">직책</span></div>
+      <div class="frow"><span class="chip">연락처</span><span class="chip">전화</span><span class="chip">휴대폰</span></div>
+      <div class="frow"><span class="chip">인적사항</span><span class="chip">소속</span><span class="chip">기관</span></div>
+      <div class="frow"><span class="chip">비고</span></div>
     </div>    </div>
     <textarea id="pasteBox" placeholder="성함	직함	연락처	인적사항&#10;홍길동	정책기획과장	010-1234-5678	청주시 기획행정실&#10;김영희	위원	010-2222-3333	충북대 행정학과 교수"></textarea>
     <div class="row2">
