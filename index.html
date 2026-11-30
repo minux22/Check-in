@@ -36,6 +36,7 @@
   .appicon{flex:none;width:30px;height:30px;border-radius:8px;display:block}
   #meetingTitle{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;border:none;outline:none;background:transparent;padding:4px 0;color:var(--ink)}
   #meetingTitle:focus{border-bottom:2px solid var(--accent)}
+  .iconbtn svg{display:block;margin:auto}
   .iconbtn{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
   /* 통계 = 필터 */
   .seg,.names{display:grid;grid-template-columns:46px 1fr 1fr 1fr;column-gap:5px}
@@ -171,7 +172,7 @@
     <img class="appicon" src="icon.svg" alt="" aria-hidden="true">
     <input id="meetingTitle" value="Check-in" placeholder="Check-in" aria-label="회의명">
     <label class="sbox"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="search" type="search" aria-label="이름·직함 검색"></label>
-    <button class="iconbtn" id="btnMenu" aria-label="메뉴">⋯</button>
+    <button class="iconbtn" id="btnMenu" aria-label="설정"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.33 4.32c.43-1.76 2.93-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 0 0 1.06 2.57c1.76.43 1.76 2.93 0 3.35a1.72 1.72 0 0 0-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.06c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.06-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.06z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
 </div></div>
 <div class="board"><div class="inner">
@@ -201,7 +202,6 @@
       <div class="mgroup">
         <button id="btnOpen"><span class="mi">📄</span><span class="mt"><b>성함·직함·연락처·인적사항 입력</b><small>텍스트 · 엑셀 · CSV · JSON</small></span></button>
         <button id="btnPhotos"><span class="mi">🖼️</span><span class="mt"><b>사진 등록</b><small>대상자 성함과 동일한 이름의 이미지 파일을 올려주세요 (예: 홍길동.jpg)</small></span></button>
-        <button id="btnSave"><span class="mi">💾</span><span class="mt"><b>명단 저장</b><small>지금 명단을 JSON 파일로 저장 (사진 포함)</small></span></button>
       </div>
 
       <div class="msec">2. 실시간 공유</div>
@@ -212,6 +212,7 @@
 
       <div class="msec">3. 데이터 관리</div>
       <div class="mgroup">
+        <button id="btnSave"><span class="mi">💾</span><span class="mt"><b>명단 저장</b><small>지금 명단을 JSON 파일로 저장 (사진 포함)</small></span></button>
         <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>참석 정보 초기화</b><small>명단은 유지하고 참석 체크·비고만 지움</small></span></button>
         <button id="btnEnd" class="danger"><span class="mi">🗑</span><span class="mt"><b>명단 삭제</b><small id="endSub">명단 공유를 중단하고 모든 데이터를 삭제함</small></span></button>
       </div>
@@ -254,8 +255,8 @@
 <div class="modal" id="mConn">
   <div class="dlg">
     <h2>저장소(Firebase) 연결</h2>
-    <p id="connWhy" hidden><b>함께 쓰기를 하려면 먼저 저장소를 연결해야 합니다.</b></p>
-    <p>함께 쓰기 기록은 호스트가 연결한 Firebase 실시간 DB에 저장됩니다. 만드는 방법은 <a href="https://github.com/minux22/Check-in#저장소firebase-연결-안내" target="_blank" rel="noopener">연결 안내서</a>를 보세요. 링크로 참여하는 사람은 연결할 필요가 없습니다.</p>
+    <p id="connWhy" hidden><b>공유 링크를 만들려면 먼저 저장소를 연결해야 합니다.</b></p>
+    <p>실시간 공유 기록은 호스트가 연결한 Firebase 실시간 DB에 저장됩니다. 만드는 방법은 <a href="https://github.com/minux22/Check-in#저장소firebase-연결-안내" target="_blank" rel="noopener">연결 안내서</a>를 보세요. 링크로 참여하는 사람은 연결할 필요가 없습니다.</p>
     <div class="connstate" id="connState"></div>
     <textarea id="connBox" placeholder="Firebase의 firebaseConfig 내용을 그대로 붙여넣으세요&#10;&#10;const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  databaseURL: &quot;https://...firebasedatabase.app&quot;,&#10;  ...&#10;};"></textarea>
     <div class="row2">
@@ -269,12 +270,12 @@
 
 <div class="modal center" id="mShare">
   <div class="dlg">
-    <h2>함께 쓰기 링크</h2>
-    <p>이 링크를 연 폰끼리 체크·비고가 실시간으로 공유됩니다.<br>담당자 단톡방에만 보내 주세요.</p>
+    <h2>공유 링크</h2>
+    <p>참석자 체크 현황이 실시간으로 공유됩니다.</p>
     <div class="linkbox" id="shareLink"></div>
     <div class="row2">
       <button id="shCopy">링크 복사</button>
-      <button class="primary" id="shSend">카톡 등으로 보내기</button>
+      <button class="primary" id="shSend">카카오톡 발송</button>
       <button id="shClose">닫기</button>
     </div>
   </div>
@@ -655,7 +656,7 @@
   };
   if(sessionStorage.getItem('checkin-setupDone')){ sessionStorage.removeItem('checkin-setupDone'); setTimeout(()=>toast(myCfg?'저장소가 연결되었어요':'저장소 연결에 실패했어요'),300); }
 
-  // ---------- 함께 쓰기 ----------
+  // ---------- 실시간 공유 ----------
   const shareURL = () => location.origin + location.pathname + '#r=' + ROOM + '&db=' + cfg.databaseURL.replace(/^https:\/\//,'') + '&k=' + encodeURIComponent(cfg.apiKey);
   function openShare(){ $('shareLink').textContent = shareURL(); $('mShare').classList.add('open'); }
   $('shClose').onclick=()=>$('mShare').classList.remove('open');
@@ -670,7 +671,7 @@
     if(!myCfg){ openConn(true); return; }
     if(!db){ toast('저장소에 연결할 수 없어요. 인터넷 연결을 확인하세요'); return; }
     if(!state.people.length){ toast('먼저 명단을 입력하세요'); return; }
-    if(!(await confirmBox('함께 쓰기 시작','지금 명단을 공유 공간에 올리고\n함께 쓸 링크를 만듭니다.'))) return;
+    if(!(await confirmBox('공유 링크 만들기','지금 명단을 저장소에 올리고\n공유 링크를 만듭니다.'))) return;
     const key = newKey();
     try{
       await db.ref('rooms/'+key).set({title:state.title||'Check-in', created:Date.now(), people:toObj(state.people)});
