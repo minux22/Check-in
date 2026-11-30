@@ -210,8 +210,8 @@
 
       <div class="msec">3. 데이터 관리</div>
       <div class="mgroup">
-        <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>참석 정보 초기화</b><small>명단은 두고 참석 체크·비고만 지움</small></span></button>
-        <button id="btnEnd" class="danger"><span class="mi">🗑</span><span class="mt"><b>명단 삭제</b><small id="endSub">명단·사진·참석 기록을 모두 지움</small></span></button>
+        <button id="btnReset" class="danger"><span class="mi">↺</span><span class="mt"><b>참석 정보 초기화</b><small>명단은 유지하고 참석 체크·비고만 지움</small></span></button>
+        <button id="btnEnd" class="danger"><span class="mi">🗑</span><span class="mt"><b>명단 삭제</b><small id="endSub">명단 공유를 중단하고 모든 데이터를 삭제함</small></span></button>
       </div>
 
       <button id="btnMenuClose" class="mclose">닫기</button>
@@ -676,7 +676,6 @@
 
   if(ROOM){
     $('shareLabel').textContent='공유 링크';
-    $('endSub').textContent='공유 중인 회의를 종료하고 모든 폰에서 삭제';
     const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='저장소에 연결 중…';
     if(!cfg){ live.className='live err'; live.textContent='링크에 저장소 정보가 없어요 — 호스트에게 새 링크를 받으세요'; }
     else if(!base){ live.className='live err'; live.textContent='저장소에 연결할 수 없어요 (인터넷 확인)'; }
