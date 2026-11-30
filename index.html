@@ -344,7 +344,7 @@
   }
 
   // ---------- render ----------
-  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br><button class="primary bigopen" data-open="1">📄 명단 등록하기</button><br><small>표를 붙여넣거나 엑셀·CSV·JSON 파일로 넣을 수 있어요</small>';
+  const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br><button class="primary bigopen" data-open="1">📄 명단 등록하기</button><br><small>텍스트·엑셀·CSV·JSON으로 넣을 수 있어요</small>';
   function render(){
     if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
     const tb = $('tbody');
