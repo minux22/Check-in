@@ -110,6 +110,11 @@
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
   input[type=file]{display:none}
+  .live{font-size:11.5px;font-weight:500;margin:0 0 4px 2px;color:#0f6b4c}
+  .live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fb67c;margin-right:5px;vertical-align:1px}
+  .live.off{color:#8a94a3}.live.off::before{background:#b8c0cb}
+  .live.err{color:#b42318}.live.err::before{background:#e5484d}
+  .linkbox{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:#f7f8fa;font-size:12.5px;word-break:break-all;text-align:left;user-select:all;-webkit-user-select:all}
   .modal.center{align-items:center;padding:24px}
   .modal.center .dlg{border-radius:16px;max-width:340px;padding:20px 18px 16px;text-align:center}
   .modal.center .dlg p{font-size:15px;color:var(--ink);white-space:pre-line}
@@ -123,6 +128,7 @@
 </head>
 <body>
 <div class="hd"><div class="inner">
+  <div class="live" id="live" hidden></div>
   <div class="top">
     <img class="appicon" src="icon.svg" alt="" aria-hidden="true">
     <input id="meetingTitle" value="Check-in" placeholder="Check-in" aria-label="회의명">
@@ -153,10 +159,12 @@
 <div class="modal" id="mMenu">
   <div class="dlg">
     <div class="menu">
+      <button id="btnShare">🔗 함께 쓰기 (실시간 공유)</button>
       <button id="btnData">📋 데이터 입력 (명단 붙여넣기·파일)</button>
       <button id="btnPhotos">🖼️ 사진 일괄 등록 (파일명 = 성함)</button>
       <button id="btnCopy">📤 결과 복사 (엑셀·한글 붙여넣기용)</button>
       <button id="btnReset" class="danger">↺ 참석 초기화</button>
+      <button id="btnEnd" class="danger" hidden>⏹ 회의 종료 (공유 데이터 삭제)</button>
       <button id="btnMenuClose">닫기</button>
     </div>
   </div>
@@ -185,6 +193,19 @@
     <div class="pvbtns"><button id="pvChange">사진 바꾸기</button><button class="primary" id="pvClose">닫기</button></div></div>
 </div>
 
+<div class="modal center" id="mShare">
+  <div class="dlg">
+    <h2>함께 쓰기 링크</h2>
+    <p>이 링크를 연 폰끼리 체크·비고가 실시간으로 공유됩니다.<br>담당자 단톡방에만 보내 주세요.</p>
+    <div class="linkbox" id="shareLink"></div>
+    <div class="row2">
+      <button id="shCopy">링크 복사</button>
+      <button class="primary" id="shSend">카톡 등으로 보내기</button>
+      <button id="shClose">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal center" id="mConfirm">
   <div class="dlg" style="max-width:420px">
     <h2 id="cTitle">확인</h2>
@@ -200,14 +221,37 @@
 <input type="file" id="fileOne" accept="image/*">
 <div class="toast" id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function(){
+  const FB_CONFIG = {
+    apiKey: "AIzaSyBjae7lHUFaCNk2sSqbWNDJt0yWT19uqrg",
+    authDomain: "check-in-47aca.firebaseapp.com",
+    databaseURL: "https://check-in-47aca-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "check-in-47aca",
+    storageBucket: "check-in-47aca.firebasestorage.app",
+    messagingSenderId: "844968554054",
+    appId: "1:844968554054:web:d37eb56bbc5f3bca982447"
+  };
+  // ---------- 실시간 공유 (회의 키 = 주소의 # 뒤 24자) ----------
+  const ROOM = /^[a-z0-9]{20,}$/.test(location.hash.slice(1)) ? location.hash.slice(1) : null;
+  let db = null, base = null;
+  try{ if(window.firebase){ firebase.initializeApp(FB_CONFIG); db = firebase.database(); } }catch(e){}
+  if(ROOM && db) base = db.ref('rooms/'+ROOM);
+  const newKey = () => { const a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join(''); };
+  const toObj = (people,start=0) => { const o={}; people.forEach((p,i)=>{ o[p.id]={name:p.name||'',title:p.title||'',phone:p.phone||'',info:p.info||'',memo:p.memo||'',photo:p.photo||'',attended:!!p.attended,time:p.time||null,order:start+i}; }); return o; };
+  const push = (obj) => { if(base) base.update(obj).catch(()=>toast('저장하지 못했어요. 연결을 확인하세요')); };
+  const timers = {};
+  const later = (k,fn,ms=350) => { clearTimeout(timers[k]); timers[k]=setTimeout(fn,ms); };
+
   const KEY = 'meeting-attendance-v1';
   let state = { title:'Check-in', people:[] };
   let filter = 'all', query = '', photoTarget = null;
 
   // ---------- storage ----------
   function save(){
+    if(ROOM) return;
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }
     catch(e){ toast('브라우저 저장 공간이 부족해 일부가 저장되지 않았을 수 있어요'); }
   }
@@ -233,7 +277,7 @@
   // ---------- render ----------
   const EMPTY_MSG = '아직 참석자 명단이 없습니다.<br>오른쪽 위 <b>⋯</b> → <b>데이터 입력</b>에서 명단을 붙여넣으세요.';
   function render(){
-    $('meetingTitle').value = state.title || 'Check-in';
+    if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
     const tb = $('tbody');
     const q = query.trim().toLowerCase();
     const rows = state.people.map((p,i)=>({p,i})).filter(({p})=>{
@@ -286,7 +330,7 @@
   function openPhoto(p){ pvPerson=p; $('pvImg').src=p.photo; $('pvName').textContent=p.name; $('pvTitle').textContent=p.title||''; $('mPhoto').classList.add('open'); }
   $('pvClose').onclick=()=>$('mPhoto').classList.remove('open');
   $('pvChange').onclick=()=>{ $('mPhoto').classList.remove('open'); photoTarget=pvPerson&&pvPerson.id; $('fileOne').value=''; $('fileOne').click(); };
-  function setAttended(p,v){ p.attended=v; p.time = v ? Date.now() : null; save();
+  function setAttended(p,v){ p.attended=v; p.time = v ? Date.now() : null; save(); push({['people/'+p.id+'/attended']:v, ['people/'+p.id+'/time']:p.time});
     if(filter!=='all') render(); else updateRow(p); }
 
   // ---------- table events ----------
@@ -314,6 +358,7 @@
     // 메모를 새로 쓰기 시작하면 노란색(도착 전) 상태로 → 체크박스로 다시 민트
     if(!had && p.memo.trim() && p.attended){ p.attended=false; p.time=null; }
     save(); updateRow(p);
+    if(base) later('m'+id,()=>push({['people/'+id+'/memo']:p.memo, ['people/'+id+'/attended']:!!p.attended, ['people/'+id+'/time']:p.time||null}));
   });
   $('tbody').addEventListener('focusout', e=>{ if(e.target.dataset.memo && filter!=='all') render(); });
 
@@ -372,6 +417,7 @@
   function applyData(replace){
     const people = rowsToPeople(parseText($('pasteBox').value));
     if(!people.length){ toast('인식된 참석자가 없어요. 성함 열을 확인하세요'); return; }
+    if(base){ if(replace) base.child('people').set(toObj(people)); else base.child('people').update(toObj(people,state.people.length)); }
     if(replace) state.people = people; else state.people = state.people.concat(people);
     save(); render(); $('mData').classList.remove('open'); $('pasteBox').value='';
     toast(people.length+'명 '+(replace?'적용':'추가')+' 완료');
@@ -404,7 +450,7 @@
   }
   $('fileOne').addEventListener('change', async e=>{
     const f=e.target.files[0], p=find(photoTarget); if(!f||!p) return;
-    try{ p.photo = await resize(f); save(); render(); }catch(err){ toast('이미지를 읽지 못했어요'); }
+    try{ p.photo = await resize(f); save(); push({['people/'+p.id+'/photo']:p.photo}); render(); }catch(err){ toast('이미지를 읽지 못했어요'); }
   });
   $('btnPhotos').onclick=()=>{
     if(!state.people.length){ toast('먼저 명단을 입력하세요'); return; }
@@ -417,7 +463,7 @@
       const p = state.people.find(p=>p.name.replace(/\s/g,'')===base) ||
                 state.people.find(p=>base.includes(p.name.replace(/\s/g,'')) && p.name.length>=2);
       if(!p){ miss.push(f.name); continue; }
-      try{ p.photo = await resize(f); ok++; }catch(err){ miss.push(f.name); }
+      try{ p.photo = await resize(f); ok++; push({['people/'+p.id+'/photo']:p.photo}); }catch(err){ miss.push(f.name); }
     }
     save(); render();
     toast(`사진 ${ok}장 등록` + (miss.length?` · 이름 불일치 ${miss.length}장`:''));
@@ -429,10 +475,11 @@
     filter=b.dataset.f; $('filter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render();
   });
   $('search').addEventListener('input', e=>{ query=e.target.value; render(); });
-  $('meetingTitle').addEventListener('input', e=>{ state.title=e.target.value; save(); });
+  $('meetingTitle').addEventListener('input', e=>{ state.title=e.target.value; save(); if(base) later('title',()=>push({title:state.title})); });
   $('btnReset').onclick=async()=>{
     if(!(await confirmBox('참석 초기화','명단은 유지하고, 데이터를 초기화 합니다.'))) return;
-    state.people.forEach(p=>{p.attended=false;p.time=null;p.memo='';}); save(); render(); toast('초기화했어요');
+    const u={}; state.people.forEach(p=>{p.attended=false;p.time=null;p.memo=''; u['people/'+p.id+'/attended']=false; u['people/'+p.id+'/time']=null; u['people/'+p.id+'/memo']='';}); push(u);
+    save(); render(); toast('초기화했어요');
   };
   $('btnCopy').onclick=async()=>{
     const lines=[['연번','성함','직함','연락처','인적사항','참석','도착시각','비고'].join('\t')];
@@ -442,7 +489,59 @@
   };
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 
-  load();
+  // ---------- 함께 쓰기 ----------
+  const shareURL = () => location.origin + location.pathname + '#' + ROOM;
+  function openShare(){ $('shareLink').textContent = shareURL(); $('mShare').classList.add('open'); }
+  $('shClose').onclick=()=>$('mShare').classList.remove('open');
+  $('shCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(shareURL()); toast('링크를 복사했어요'); }catch(e){ toast('링크를 길게 눌러 직접 복사하세요'); } };
+  $('shSend').onclick=async()=>{
+    if(navigator.share){ try{ await navigator.share({title:state.title||'Check-in', text:(state.title||'Check-in')+' 참석 체크', url:shareURL()}); }catch(e){} }
+    else $('shCopy').onclick();
+  };
+  $('btnShare').addEventListener('click',closeMenu,true);
+  $('btnShare').onclick=async()=>{
+    if(ROOM){ openShare(); return; }
+    if(!db){ toast('공유 서버에 연결할 수 없어요. 인터넷 연결을 확인하세요'); return; }
+    if(!state.people.length){ toast('먼저 명단을 입력하세요'); return; }
+    if(!(await confirmBox('함께 쓰기 시작','지금 명단을 공유 공간에 올리고\n함께 쓸 링크를 만듭니다.'))) return;
+    const key = newKey();
+    try{
+      await db.ref('rooms/'+key).set({title:state.title||'Check-in', created:Date.now(), people:toObj(state.people)});
+      sessionStorage.setItem('checkin-justShared','1');
+      location.hash = key; location.reload();
+    }catch(e){ toast('공유 공간을 만들지 못했어요'); }
+  };
+  $('btnEnd').addEventListener('click',closeMenu,true);
+  $('btnEnd').onclick=async()=>{
+    if(!(await confirmBox('회의 종료','공유된 명단과 체크 기록을 서버에서 삭제합니다.\n이 링크를 연 모든 폰에서 사라집니다.'))) return;
+    try{ await base.remove(); }catch(e){ toast('삭제하지 못했어요'); return; }
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.hash=''; location.replace(location.pathname);
+  };
+
+  if(ROOM){
+    $('btnShare').textContent='🔗 함께 쓰기 링크 보기';
+    $('btnEnd').hidden=false;
+    const live=$('live'); live.hidden=false; live.className='live off'; live.textContent='공유 서버에 연결 중…';
+    if(!base){ live.className='live err'; live.textContent='공유 서버에 연결할 수 없어요 (인터넷 확인)'; }
+    else{
+      db.ref('.info/connected').on('value',s=>{ if(live.classList.contains('err')) return; const on=!!s.val(); live.className='live'+(on?'':' off'); live.textContent= on ? '실시간 공유 중' : '연결 끊김 — 다시 연결되면 자동 반영'; });
+      let first=true;
+      base.on('value', snap=>{
+        const v = snap.val();
+        if(!v){ state={title:'Check-in',people:[]}; render();
+          live.className='live err'; live.textContent='종료되었거나 잘못된 링크입니다';
+          $('empty').innerHTML='이 링크의 회의는 종료되었거나 없습니다.<br><a href="'+location.pathname+'">새로 시작하기</a>'; return; }
+        const a=document.activeElement, mid=a&&a.dataset?a.dataset.memo:null, draft=mid?a.value:null, pos=mid?a.selectionStart:0;
+        state.title = v.title||'Check-in';
+        state.people = Object.entries(v.people||{}).map(([id,p])=>({id,name:'',title:'',phone:'',info:'',memo:'',photo:'',attended:false,time:null,...p})).sort((x,y)=>(x.order||0)-(y.order||0));
+        if(mid){ const me=find(mid); if(me) me.memo=draft; }
+        render();
+        if(mid){ const el=document.querySelector('textarea[data-memo="'+mid+'"]'); if(el){ el.value=draft; el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){} } }
+        if(first){ first=false; if(sessionStorage.getItem('checkin-justShared')){ sessionStorage.removeItem('checkin-justShared'); openShare(); } }
+      }, ()=>{ live.className='live err'; live.textContent='접근이 거부되었어요 (링크 확인)'; });
+    }
+  } else load();
   render();
 })();
 </script>
