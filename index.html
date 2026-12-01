@@ -117,8 +117,8 @@
   .main{display:flex;gap:11px;padding:11px 12px 11px 11px;min-width:0;align-items:center}
   .ph{position:relative;flex:none;width:56px;height:70px;border-radius:12px;background:var(--panel-2);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;cursor:zoom-in}
   .ph img{width:100%;height:100%;object-fit:cover}
-  .ph.c0{background:var(--blue-soft);color:var(--blue-tx)} .ph.c1{background:var(--pink-soft);color:var(--pink-tx)}
-  .ph.c2{background:var(--mint-soft);color:var(--mint-tx)} .ph.c3{background:#fdeed3;color:#b9781c} .ph.c4{background:#ece6fb;color:#6e58b8}
+  .ph.none{background:var(--panel-2);border:1px solid var(--line)}
+  .ph .sil{width:100%;height:100%;display:block;fill:#cbbfae}
   .cam{position:absolute;right:0;bottom:0;width:21px;height:21px;border-radius:9px 0 11px 0;background:rgba(255,253,249,.9);font-size:10.5px;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .l1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
@@ -482,6 +482,7 @@
   }
 
   // ---------- render ----------
+  const SILHOUETTE = '<svg class="sil" viewBox="0 0 56 70" aria-hidden="true"><circle cx="28" cy="25" r="12.5"/><path d="M5 72c0-15 10.3-26 23-26s23 11 23 26z"/></svg>';
   const EMPTY_MSG = '<img class="eic" src="icon.svg" alt=""><strong>아직 참석자 명단이 없습니다</strong><button class="joinbig" data-join="1">공유 링크로 참여하기</button><br><button class="regbtn" data-open="1">명단 등록하기</button><small class="hint2">텍스트·엑셀·CSV·JSON</small>';
   function render(){
     if(document.activeElement!==$('meetingTitle')) $('meetingTitle').value = state.title || 'Check-in';
@@ -493,8 +494,8 @@
       return true;
     });
     tb.innerHTML = rows.map(({p,i})=>{
-      const ph = p.photo ? `<img src="${p.photo}" alt="">` : esc((p.name||'?').trim().charAt(0));
-      const pc = p.photo ? '' : ' c'+(((p.name||'?').charCodeAt(0)||0)%5);
+      const ph = p.photo ? `<img src="${p.photo}" alt="">` : SILHOUETTE;
+      const pc = p.photo ? '' : ' none';
       return `<div class="row ${status(p)}" data-id="${p.id}">
         <label class="ck"><input type="checkbox" class="chk" data-chk="${p.id}" ${p.attended?'checked':''} aria-label="참석 확인"></label>
         <div class="main tap">
